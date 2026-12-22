@@ -39,10 +39,10 @@ public final class LauncherWindow {
     private static final Color BACKGROUND = new Color(18, 16, 20);
     private static final Color TEXT = new Color(225, 220, 215);
 
-    private final JDialog dialog = new JDialog((JDialog) null, "Blood Omen 2 — Launcher CEK32", true);
+    private final JDialog dialog = new JDialog((JDialog) null, "Blood Omen 2 — CEK32 Launcher", true);
     private final JComboBox<Resolution> resolutions;
     private final JComboBox<Language> languages;
-    private final JCheckBox setup = new JCheckBox("Abrir la configuración original del juego");
+    private final JCheckBox setup = new JCheckBox("Open the game's original setup");
     private Choice choice;
 
     public LauncherWindow(List<Resolution> resolutionChoices, Resolution selected,
@@ -84,8 +84,8 @@ public final class LauncherWindow {
         GridBagConstraints c = new GridBagConstraints();
         c.insets = new Insets(5, 5, 5, 5);
         c.fill = GridBagConstraints.HORIZONTAL;
-        row(form, c, 0, "Resolución", resolutions);
-        row(form, c, 1, "Idioma de los textos", languages);
+        row(form, c, 0, "Resolution", resolutions);
+        row(form, c, 1, "Text language", languages);
         setup.setOpaque(false);
         setup.setForeground(TEXT);
         c.gridx = 1;
@@ -108,14 +108,14 @@ public final class LauncherWindow {
     }
 
     private JComponent buttons() {
-        JButton play = new JButton("▶  JUGAR");
+        JButton play = new JButton("▶  PLAY");
         play.setFont(play.getFont().deriveFont(Font.BOLD, 16f));
         play.addActionListener(e -> {
             choice = new Choice((Resolution) resolutions.getSelectedItem(),
                     ((Language) languages.getSelectedItem()).code(), setup.isSelected());
             dialog.dispose();
         });
-        JButton cancel = new JButton("Salir");
+        JButton cancel = new JButton("Exit");
         cancel.addActionListener(e -> dialog.dispose());
         dialog.getRootPane().setDefaultButton(play);
 

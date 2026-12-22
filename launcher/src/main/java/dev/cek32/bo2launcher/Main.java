@@ -1,16 +1,16 @@
 package dev.cek32.bo2launcher;
 
+import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
-import java.awt.GraphicsEnvironment;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
@@ -20,33 +20,45 @@ public final class Main {
 
     public static void main(String[] args) {
         try {
-            run(GameCommand.from(args));
+            run(args);
         } catch (Exception e) {
-            JOptionPane.showMessageDialog(null, e.getMessage(), "Launcher CEK32", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(null, e.getMessage(), "CEK32 Launcher", JOptionPane.ERROR_MESSAGE);
             System.exit(1);
         }
         System.exit(0);
     }
 
-    private static void run(GameCommand game) throws Exception {
-        if (!Files.isRegularFile(game.executable())) {
-            throw new IOException("No encuentro el juego en:\n" + game.executable()
-                    + "\n\nRevisa las opciones de lanzamiento de Steam.");
-        }
+    private static void run(String[] args) throws Exception {
+        CommandRunner runner = CommandRunner.system();
         UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-
-        Path launcherDir = launcherDir();
         Path stateDir = stateDir();
-        RegistryVideoSettings video = new RegistryVideoSettings(CommandRunner.system());
-        LanguagePacks packs = new LanguagePacks(launcherDir.resolve("languages"), game.gameDir(), stateDir);
         Path settingsFile = stateDir.resolve("launcher.properties");
         Properties settings = load(settingsFile);
 
-        List<Resolution> modes = Arrays.stream(GraphicsEnvironment.getLocalGraphicsEnvironment()
-                        .getDefaultScreenDevice().getDisplayModes())
-                .map(m -> new Resolution(m.getWidth(), m.getHeight()))
-                .toList();
-        List<Resolution> choices = Resolution.choices(modes);
+        Optional<Path> steamDir = SteamInstall.steamDir(runner);
+        Optional<Path> installed = Optional.empty();
+        if (args.length == 0) {
+            Optional<Path> detected = steamDir.isPresent()
+                    ? SteamInstall.findGame(steamDir.get())
+                    : Optional.empty();
+            installed = GameLocator.locate(settings.getProperty("game"), detected, Main::askForGame);
+            if (installed.isEmpty()) {
+                return;
+            }
+            settings.setProperty("game", installed.get().toString());
+            save(settings, settingsFile);
+        }
+        GameCommand game = GameCommand.from(args, installed);
+        if (!Files.isRegularFile(game.executable())) {
+            throw new IOException("Game not found at:\n" + game.executable()
+                    + "\n\nCheck the Steam launch options.");
+        }
+
+        Path launcherDir = launcherDir();
+        RegistryVideoSettings video = new RegistryVideoSettings(runner);
+        LanguagePacks packs = new LanguagePacks(launcherDir.resolve("languages"), game.gameDir(), stateDir);
+        List<DisplayMode> modes = GameModes.detect(runner);
+        List<Resolution> choices = modes.stream().map(DisplayMode::resolution).toList();
         Resolution selected = video.read().filter(choices::contains)
                 .filter(r -> settings.containsKey("language"))
                 .orElse(choices.contains(Resolution.QHD) ? Resolution.QHD : choices.get(0));
@@ -54,12 +66,12 @@ public final class Main {
         boolean spanishReady = packs.isAvailable("es");
         List<LauncherWindow.Language> languages = List.of(
                 new LauncherWindow.Language(LanguagePacks.ORIGINAL, "English (original)"),
-                new LauncherWindow.Language("es", spanishReady ? "Español" : "Español (paquete pendiente)"));
+                new LauncherWindow.Language("es", spanishReady ? "Spanish" : "Spanish (pack not available yet)"));
 
         AtomicReference<Optional<LauncherWindow.Choice>> answer = new AtomicReference<>();
         SwingUtilities.invokeAndWait(() -> answer.set(new LauncherWindow(choices, selected, languages,
                 settings.getProperty("language", LanguagePacks.ORIGINAL),
-                CoverArt.load(launcherDir, game.gameDir())).ask()));
+                CoverArt.load(launcherDir, steamDir)).ask()));
         if (answer.get().isEmpty()) {
             return;
         }
@@ -68,11 +80,11 @@ public final class Main {
         List<String> skipped = packs.apply(choice.language());
         if (!skipped.isEmpty()) {
             JOptionPane.showMessageDialog(null,
-                    "Estos archivos cambiaron desde la última vez y no se restauraron:\n"
+                    "These files changed since last time and were not restored:\n"
                             + String.join("\n", skipped));
         }
         video.backupOnce(stateDir.resolve("video-original.reg"));
-        video.write(choice.resolution());
+        video.write(modes.get(choices.indexOf(choice.resolution())));
         if (choice.originalSetup()) {
             video.enableExtendedDialog();
         }
@@ -85,6 +97,18 @@ public final class Main {
                 .inheritIO()
                 .start()
                 .waitFor();
+    }
+
+    private static Optional<Path> askForGame() {
+        JOptionPane.showMessageDialog(null,
+                "Blood Omen 2 was not found. Select bo2.exe in the game folder.",
+                "CEK32 Launcher", JOptionPane.INFORMATION_MESSAGE);
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Select bo2.exe");
+        chooser.setFileFilter(new FileNameExtensionFilter("Blood Omen 2 (bo2.exe)", "exe"));
+        return chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION
+                ? Optional.of(chooser.getSelectedFile().toPath())
+                : Optional.empty();
     }
 
     private static Path launcherDir() {

@@ -1,136 +1,99 @@
-# Blood Omen 2 — CEK32 Mods
+# Blood Omen 2 — CEK32 Mods: specification
 
-## Estado y propósito
+## Purpose
 
-Especificación inicial. El mod todavía no está implementado ni probado dentro del juego.
+A package for the PC (Steam, App ID 242960) version of Blood Omen 2: Legacy of Kain with Spanish text,
+visual improvements and modern display support. See [README.md](README.md) for what exists today.
 
-Crear un paquete para Blood Omen 2: Legacy of Kain de PC (Steam) que incorpore textos en español, mejoras gráficas y soporte para pantallas modernas.
+## Agreed requirements
 
-Repositorio privado: https://github.com/betray32/blood-omen2-cek32-mods
+- Platform: Windows, Steam edition.
+- Spanish text; original English voices kept.
+- Target resolution: 2560×1440.
+- 16:9 image without distortion.
+- Visual improvements that respect the game's art style.
+- Reversible install and uninstall.
 
-## Requisitos acordados
+The Spanish variant is not defined. The proposal is neutral vocabulary with a consistent glossary.
 
-- Plataforma: Windows, edición de Steam, App ID 242960.
-- Idioma: textos en español; conservar las voces originales en inglés.
-- Resolución objetivo: 2560×1440 (QHD, denominada «2K» en esta solicitud).
-- Imagen panorámica 16:9 sin deformaciones.
-- Mejoras gráficas que respeten el aspecto artístico del juego.
-- Instalación y desinstalación reversibles.
-- Código, documentación y archivos propios del proyecto en el repositorio privado.
+## Reference installation
 
-La variante regional del español no se ha definido. Como propuesta inicial, usar vocabulario comprensible en todo el ámbito hispanohablante y mantener un glosario coherente.
+Read-only inspection:
 
-## Instalación de referencia
+- Steam build 86203, English.
+- Main files: `bo2.exe`, `binkw32.dll` and the `DATA` folder.
+- Menu strings appear in the executable and in `DATA/Code.big`.
+- `DATA/mainmenu.big` and `DATA/Code.big` have a `goefile` header.
 
-Inspección inicial de solo lectura:
+Readable strings do not prove they can be replaced directly; some may be internal identifiers.
+The text tables and their references must be identified before designing a patch.
 
-- Steam indica la compilación 86203 y el idioma inglés.
-- Archivos principales observados: `bo2.exe`, `binkw32.dll` y carpeta `DATA`.
-- Se encontraron cadenas relacionadas con menús en el ejecutable y en `DATA/Code.big`.
-- `DATA/mainmenu.big` y `DATA/Code.big` presentan la cabecera `goefile`.
-- No se han modificado archivos ni se ha verificado el comportamiento en ejecución.
+## Translation
 
-Encontrar cadenas legibles no demuestra que puedan reemplazarse directamente. Algunas pueden ser símbolos o identificadores internos. Habrá que identificar las tablas de texto y sus referencias antes de diseñar el parche.
+- Translate player-visible text: menus, options, messages, hints, names and descriptions.
+  Inventory the resources first to determine real coverage.
+- Keep voices, music and sound effects. Keep Legacy of Kain names and terms consistent.
+- Check whether this edition has a usable subtitle system. If not, document it; adding subtitles
+  needs a separate design.
+- Separate visible text from identifiers, paths and internal symbols.
+- Respect container references, limits and structure; keep format placeholders.
+- Verify accents, ñ, inverted punctuation and font support, and that text fits its boxes.
+- Avoid blind binary replacements.
 
-## Traducción
+## Display and graphics
 
-### Alcance
+- Run at 2560×1440 with correct proportions in scene, interface and videos, without unwanted cropping.
+- Verify menus, transitions, cutscenes and cursor position.
+- Offer borderless window if technically possible.
 
-Traducir los textos visibles al jugador: menús, opciones, mensajes, ayudas, nombres y descripciones cuando existan como recursos modificables. Inventariar primero los recursos para determinar la cobertura real.
+Candidate base: [Re-vamped](https://classicrebirth.com/index.php/blood-omen-2-re-vamped/) by
+Gemini / Classic REbirth, whose author documents adaptive widescreen, Direct3D8to9, SMAA and
+compatibility fixes. It is untested here. Check its version and distribution terms; if it cannot be
+redistributed, point users to the original source.
 
-Conservar voces, música y efectos de sonido. Mantener nombres propios y terminología de Legacy of Kain de forma consistente.
+Priorities: native resolution, anti-aliasing and stability. No HD textures, new models or art changes
+in the first version.
 
-### Diálogos y subtítulos
+## Installation design
 
-Comprobar si esta edición dispone de un sistema de subtítulos aprovechable. La petición «solo textos» no implica que el juego ya permita subtitular todos los diálogos.
+1. Detect the game folder, or ask for it.
+2. Identify the version and check the files to be modified.
+3. Show components and check for conflicting mods.
+4. Back up originals before any change.
+5. Apply only compatible patches and settings.
+6. Record changes so they can be verifiably restored.
 
-Si no existe ese sistema, documentar la limitación. Añadir subtítulos requeriría un diseño separado con sincronización, renderizado y cobertura de diálogos; su viabilidad queda pendiente.
+Refuse unknown versions for operations that depend on specific offsets or structures. An error must not
+leave a partial install. Uninstall must detect later changes and not overwrite them silently.
+Saved games are never touched.
 
-### Restricciones técnicas
+## Repository contents
 
-- Separar textos visibles de identificadores, rutas y símbolos internos.
-- Respetar referencias, límites y estructura de los contenedores.
-- Conservar marcadores de formato y parámetros.
-- Validar tildes, ñ, signos de apertura y caracteres admitidos por las fuentes.
-- Comprobar que las traducciones no se corten ni se salgan de botones y cuadros.
-- Evitar sustituciones binarias globales sin conocer el formato.
+Own code, documentation, tools, translations, manifests and tests. Never original executables, game
+files, voices, videos, backups, saves, credentials or third-party resources without permission.
+Prefer differential patches for modified resources.
 
-## Pantallas modernas y gráficos
+## Phases
 
-### Objetivo de presentación
+1. **Diagnosis:** inventory text resources, fonts and formats; evaluate subtitles and Re-vamped.
+2. **Prototype:** translate one menu and validate it in a working copy.
+3. **Translation:** extend coverage and review consistency and sizes.
+4. **Graphics:** test 1440p and widescreen together with the translation.
+5. **Packaging:** install, backup, restore and documentation.
+6. **Validation:** in-game testing before declaring a usable version.
 
-- Ejecutar el juego a 2560×1440.
-- Mantener proporciones correctas en escena, interfaz y vídeos.
-- Evitar recortes involuntarios y estiramientos.
-- Verificar menús, transiciones, cinemáticas y posición del cursor.
-- Ofrecer modo ventana sin bordes si la solución técnica lo permite.
+## Acceptance criteria
 
-### Base gráfica candidata
+- In-scope text shows in Spanish with correct characters; original voices are intact.
+- Translation exclusions and subtitle status are documented.
+- The game runs at 2560×1440 without distortion caused by the package; cutscenes keep proportions.
+- Start, new game, save, load, level transitions, combat and varied lighting are verified.
+- Install and restore are verified on a working copy.
+- No compatibility claims without testing. Dependencies, versions and known issues are recorded.
 
-Evaluar **Blood Omen 2: Re-vamped**, de Gemini / Classic REbirth:
+## Open decisions
 
-https://classicrebirth.com/index.php/blood-omen-2-re-vamped/
-
-El autor documenta soporte panorámico adaptativo, integración de Direct3D8to9, suavizado SMAA y mejoras de compatibilidad. Estos datos justifican evaluarlo como dependencia; no constituyen una prueba con esta instalación ni con la futura traducción.
-
-Verificar su versión, condiciones de distribución e instrucciones antes de integrarlo. Si no se permite redistribuirlo, indicar al usuario cómo obtenerlo desde su fuente original.
-
-### Mejoras previstas
-
-Priorizar resolución nativa, suavizado y estabilidad. Evaluar filtrado de texturas y opciones de presentación que soporte la solución elegida.
-
-No se comprometen texturas HD, nuevos modelos, efectos adicionales ni cambios artísticos en esta primera versión. Cualquier ampliación requerirá comprobar formatos, licencias, rendimiento y compatibilidad.
-
-## Diseño de instalación propuesto
-
-1. Detectar o solicitar la carpeta del juego.
-2. Identificar la versión y comprobar los archivos que se vayan a modificar.
-3. Mostrar los componentes y comprobar si hay otros mods que entren en conflicto.
-4. Respaldar los originales antes de cualquier cambio.
-5. Aplicar únicamente los parches y configuraciones compatibles.
-6. Registrar los cambios para permitir una restauración verificable.
-
-El instalador deberá rechazar versiones desconocidas para las operaciones que dependan de posiciones o estructuras concretas. Un error no deberá dejar la instalación parcialmente modificada.
-
-La desinstalación deberá detectar modificaciones posteriores y evitar sobrescribirlas sin avisar. Las partidas guardadas quedarán fuera de los cambios.
-
-## Contenido del repositorio
-
-En esta fase se publica únicamente esta especificación.
-
-En fases posteriores se podrán añadir herramientas, traducciones propias, manifiestos de compatibilidad, configuración, pruebas y documentación de instalación.
-
-Excluir ejecutables originales, archivos completos del juego, voces, vídeos, copias de seguridad, partidas, credenciales y recursos de terceros sin permiso de redistribución. Para recursos modificados, preferir parches diferenciales cuando sea viable.
-
-## Fases de trabajo
-
-1. **Diagnóstico:** inventario, identificación de recursos de texto, fuentes y formato; evaluar subtítulos y Re-vamped.
-2. **Prototipo:** traducir un menú y validar acentos, referencias y funcionamiento en una copia de trabajo.
-3. **Traducción:** ampliar cobertura y revisar coherencia y tamaños.
-4. **Gráficos:** configurar y probar 1440p y presentación panorámica junto con la traducción.
-5. **Empaquetado:** preparar instalación, respaldo, restauración y documentación.
-6. **Validación:** realizar pruebas dentro del juego antes de declarar una versión utilizable.
-
-## Criterios de aceptación
-
-- Los textos incluidos en el alcance final aparecen en español con caracteres correctos.
-- Las voces originales permanecen intactas.
-- Las exclusiones de traducción y la situación de los subtítulos están documentadas.
-- El juego funciona a 2560×1440 sin deformaciones atribuibles al paquete.
-- Los menús siguen siendo legibles y utilizables.
-- Las cinemáticas mantienen sus proporciones.
-- Se verifican inicio, nueva partida, guardado, carga y transiciones de nivel.
-- Las pruebas incluyen combate y escenas con diferentes condiciones de iluminación.
-- Instalación y restauración se verifican con una copia de trabajo.
-- No se declara compatibilidad con otras versiones o mods sin pruebas.
-- Se registran dependencias, versiones y problemas conocidos.
-
-## Decisiones pendientes
-
-- Viabilidad y formato real de los recursos de texto.
-- Cobertura posible de diálogos y necesidad de un sistema nuevo de subtítulos.
-- Compatibilidad de Re-vamped con los recursos traducidos.
-- Opciones gráficas concretas y rendimiento en el equipo del usuario.
-- Condiciones de uso de cualquier traducción o recurso de terceros.
-
-La primera entrega funcional se definirá después del prototipo. Esta especificación no garantiza todavía una traducción completa ni mejoras visuales verificadas.
+- Real format of the text resources.
+- Dialogue coverage and whether subtitles need a new system.
+- Re-vamped compatibility with translated resources.
+- Terms of use of any third-party translation or resource.

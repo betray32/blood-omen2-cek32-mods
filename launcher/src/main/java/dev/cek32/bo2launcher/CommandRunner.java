@@ -20,7 +20,7 @@ public interface CommandRunner {
                 return new Result(process.waitFor(), output);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                throw new IOException("Interrumpido ejecutando " + command.get(0), e);
+                throw new IOException("Interrupted while running " + command.get(0), e);
             }
         };
     }

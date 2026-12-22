@@ -20,7 +20,7 @@ class LanguagePacksTest {
     @BeforeEach
     void setUp() throws IOException {
         gameFile = write("game/DATA/Code.big", "original");
-        write("languages/es/DATA/Code.big", "español");
+        write("languages/es/DATA/Code.big", "translated");
         packs = new LanguagePacks(temp.resolve("languages"), temp.resolve("game"), temp.resolve("state"));
     }
 
@@ -28,7 +28,7 @@ class LanguagePacksTest {
     void appliesAndRestores() throws IOException {
         packs.apply("es");
         packs.apply("es"); // twice must not back up the translation as original
-        assertEquals("español", Files.readString(gameFile));
+        assertEquals("translated", Files.readString(gameFile));
         packs.apply("en");
         assertEquals("original", Files.readString(gameFile));
     }
@@ -36,14 +36,14 @@ class LanguagePacksTest {
     @Test
     void leavesFilesChangedByOthers() throws IOException {
         packs.apply("es");
-        Files.writeString(gameFile, "actualización de Steam");
+        Files.writeString(gameFile, "Steam update");
         assertEquals(1, packs.apply("en").size());
-        assertEquals("actualización de Steam", Files.readString(gameFile));
+        assertEquals("Steam update", Files.readString(gameFile));
     }
 
     @Test
     void rollsBackWhenThePackDoesNotMatchTheGame() throws IOException {
-        write("languages/es/DATA/zzz.big", "no existe en el juego");
+        write("languages/es/DATA/zzz.big", "not in the game");
         assertThrows(IOException.class, () -> packs.apply("es"));
         assertEquals("original", Files.readString(gameFile));
     }

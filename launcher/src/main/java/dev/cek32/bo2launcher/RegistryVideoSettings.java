@@ -8,11 +8,10 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Reads and writes the resolution Blood Omen 2 keeps in the Windows registry. */
+/** Reads and writes the video mode Blood Omen 2 keeps in the Windows registry. */
 public final class RegistryVideoSettings {
 
     public static final String ROOT = "HKCU\\Software\\Crystal Dynamics\\Blood Omen 2";
-    private static final String DEFAULT_VERSION = "1.00.000";
 
     private final CommandRunner runner;
     private final String root;
@@ -33,10 +32,13 @@ public final class RegistryVideoSettings {
         return width.flatMap(w -> height.map(h -> new Resolution(w, h)));
     }
 
-    public void write(Resolution resolution) throws IOException {
+    public void write(DisplayMode mode) throws IOException {
         String key = settingsKey();
-        writeDword(key, "ScreenWidth", resolution.width());
-        writeDword(key, "ScreenHeight", resolution.height());
+        writeDword(key, "ModeID", mode.index());
+        writeDword(key, "ScreenWidth", mode.width());
+        writeDword(key, "ScreenHeight", mode.height());
+        writeDword(key, "RefreshRate", mode.refreshRate());
+        writeDword(key, "ScreenDepth", mode.format());
     }
 
     /** Shows the extra options of the original setup dialog (documented on PCGamingWiki). */
@@ -53,7 +55,7 @@ public final class RegistryVideoSettings {
         check(runner.run(List.of("reg", "export", root, file.toString(), "/y")));
     }
 
-    /** The key that already holds ScreenWidth, whatever the game version subkey is. */
+    /** The key that already holds ScreenWidth: the root, or a subkey of it. */
     String settingsKey() throws IOException {
         CommandRunner.Result result = runner.run(List.of("reg", "query", root, "/s"));
         String current = null;
@@ -64,7 +66,7 @@ public final class RegistryVideoSettings {
                 return current;
             }
         }
-        return root + "\\" + DEFAULT_VERSION;
+        return root;
     }
 
     private Optional<Integer> readDword(String key, String name) throws IOException {
@@ -83,7 +85,7 @@ public final class RegistryVideoSettings {
 
     private static void check(CommandRunner.Result result) throws IOException {
         if (result.exitCode() != 0) {
-            throw new IOException("reg.exe falló: " + result.output().strip());
+            throw new IOException("reg.exe failed: " + result.output().strip());
         }
     }
 }

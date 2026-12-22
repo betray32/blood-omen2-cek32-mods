@@ -47,7 +47,7 @@ public final class LanguagePacks {
      */
     public List<String> apply(String code) throws IOException {
         if (!isAvailable(code)) {
-            throw new IOException("No hay paquete de idioma para: " + code);
+            throw new IOException("No language pack for: " + code);
         }
         List<String> skipped = restore();
         if (ORIGINAL.equals(code)) {
@@ -60,7 +60,7 @@ public final class LanguagePacks {
                 Path relative = pack.relativize(source);
                 Path target = gameDir.resolve(relative);
                 if (!Files.isRegularFile(target)) {
-                    throw new IOException("El juego no tiene el archivo " + relative);
+                    throw new IOException("The game has no file " + relative);
                 }
                 Path backup = backupDir.resolve(relative);
                 Files.createDirectories(backup.getParent());
@@ -113,7 +113,7 @@ public final class LanguagePacks {
     private void save(Properties installed) throws IOException {
         Files.createDirectories(manifest.getParent());
         try (Writer writer = Files.newBufferedWriter(manifest, StandardCharsets.UTF_8)) {
-            installed.store(writer, "archivo=hashInstalado hashOriginal");
+            installed.store(writer, "file=installedHash originalHash");
         }
     }
 

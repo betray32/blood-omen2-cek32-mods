@@ -18,8 +18,8 @@ public final class CoverArt {
 
     private CoverArt() {}
 
-    public static Optional<BufferedImage> load(Path launcherDir, Path gameDir) {
-        return find(launcherDir, gameDir).flatMap(file -> {
+    public static Optional<BufferedImage> load(Path launcherDir, Optional<Path> steamDir) {
+        return find(launcherDir, steamDir).flatMap(file -> {
             try {
                 return Optional.ofNullable(ImageIO.read(file.toFile()));
             } catch (IOException e) {
@@ -28,22 +28,17 @@ public final class CoverArt {
         });
     }
 
-    static Optional<Path> find(Path launcherDir, Path gameDir) {
+    static Optional<Path> find(Path launcherDir, Optional<Path> steamDir) {
         for (String name : new String[] {"cover.jpg", "cover.png"}) {
             Path custom = launcherDir.resolve(name);
             if (Files.isRegularFile(custom)) {
                 return Optional.of(custom);
             }
         }
-        // <Steam>/steamapps/common/<game>
-        Path steam = gameDir;
-        for (int i = 0; i < 3 && steam != null; i++) {
-            steam = steam.getParent();
-        }
-        if (steam == null) {
+        if (steamDir.isEmpty()) {
             return Optional.empty();
         }
-        Path cache = steam.resolve("appcache").resolve("librarycache");
+        Path cache = steamDir.get().resolve("appcache").resolve("librarycache");
         Path legacy = cache.resolve(APP_ID + "_library_hero.jpg");
         if (Files.isRegularFile(legacy)) {
             return Optional.of(legacy);

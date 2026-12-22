@@ -1,25 +1,31 @@
-# Deja Blood Omen 2 en 2560x1440. Respalda antes el registro. Cierra el juego antes de usarlo.
+# Sets Blood Omen 2 to 2560x1440, 32-bit colour, 60 Hz. Backs up the registry first.
+# Close the game before running it.
 $ErrorActionPreference = 'Stop'
 $root = 'HKCU\Software\Crystal Dynamics\Blood Omen 2'
-$psRoot = 'HKCU:\Software\Crystal Dynamics\Blood Omen 2'
-
-$key = $null
-if (Test-Path $psRoot) {
-    $key = @(Get-Item $psRoot) + @(Get-ChildItem $psRoot -Recurse) |
-        Where-Object { $_.GetValueNames() -contains 'ScreenWidth' } | Select-Object -First 1
+if (Get-Process bo2 -ErrorAction SilentlyContinue) { throw 'Close the game first.' }
+if (-not (Test-Path "Registry::$($root -replace '^HKCU', 'HKEY_CURRENT_USER')")) {
+    throw 'No game settings found. Run the game once (bo2.exe -setup) and try again.'
 }
-if (-not $key) { throw 'No encuentro la configuración del juego. Ábrelo una vez (bo2.exe -setup) y repite.' }
+
+$ps32 = "$env:WINDIR\SysWOW64\WindowsPowerShell\v1.0\powershell.exe"
+$modes = & $ps32 -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\..\launcher\src\main\resources\d3d8-modes.ps1"
+$mode = $modes | ForEach-Object { , ($_ -split ' ') } |
+    Where-Object { $_[1] -eq '2560' -and $_[2] -eq '1440' -and $_[3] -eq '60' } | Select-Object -First 1
+if (-not $mode) { throw 'The primary display does not offer 2560x1440 at 60 Hz.' }
 
 $backup = Join-Path $env:LOCALAPPDATA 'BO2Launcher\video-original.reg'
 if (-not (Test-Path $backup)) {
     New-Item -ItemType Directory -Force (Split-Path $backup) | Out-Null
     reg export $root $backup /y | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw 'No se pudo respaldar el registro' }
+    if ($LASTEXITCODE -ne 0) { throw 'Could not back up the registry' }
 }
 
-reg add $key.Name /v ScreenWidth /t REG_DWORD /d 2560 /f | Out-Null
-reg add $key.Name /v ScreenHeight /t REG_DWORD /d 1440 /f | Out-Null
-if ($LASTEXITCODE -ne 0) { throw 'No se pudo escribir la resolución' }
-
-Write-Host "Listo: 2560x1440. Copia de seguridad en $backup"
-Write-Host "Para volver atrás: reg import `"$backup`""
+$values = @{ ModeID = $mode[0]; ScreenWidth = $mode[1]; ScreenHeight = $mode[2]; RefreshRate = $mode[3]; ScreenDepth = $mode[4] }
+foreach ($name in $values.Keys) {
+    reg add $root /v $name /t REG_DWORD /d $values[$name] /f | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Could not write $name" }
+}
+reg query $root /v ScreenWidth
+reg query $root /v ScreenHeight
+Write-Host "Done. Backup: $backup"
+Write-Host "To undo: reg import `"$backup`""
