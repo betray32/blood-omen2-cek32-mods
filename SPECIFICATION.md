@@ -30,6 +30,9 @@ The text tables and their references must be identified before designing a patch
 
 ## Translation
 
+The game already includes the Spanish translation (see the README), so no new translation is needed.
+The points below apply only to text found to be missing from it.
+
 - Translate player-visible text: menus, options, messages, hints, names and descriptions.
   Inventory the resources first to determine real coverage.
 - Keep voices, music and sound effects. Keep Legacy of Kain names and terms consistent.

@@ -10,7 +10,7 @@ comfortably on modern hardware.
 | Launcher: resolution picker | Built and unit tested; not yet confirmed in game |
 | Launcher: game detection | Works with multiple Steam libraries, asks for `bo2.exe` otherwise |
 | 2560×1440 script | Writes the registry values; not yet confirmed in game |
-| Spanish text pack | Not made yet |
+| Spanish text | Selectable in the launcher; not yet confirmed in game |
 | Undistorted 16:9 image | Not included, see [Known limitations](#known-limitations) |
 
 ## Features
@@ -20,7 +20,7 @@ comfortably on modern hardware.
 - Writes resolution, colour depth and refresh rate together. A leftover unsupported mode
   (for example 16-bit at 56 Hz) can make the screen flicker.
 - Backs up the original registry settings before the first change.
-- Applies and removes text packs, keeping a copy of the original files.
+- Switches the on-screen text between English and the official Spanish translation. Voices stay in English.
 - Can open the game's own setup dialog with its extended options.
 - Shows the cover art from your local Steam library.
 
@@ -47,7 +47,7 @@ You can also run `BO2Launcher.exe` directly, without Steam launch options.
 
 ## Uninstall
 
-1. Choose **English (original)** and press Play once, which restores the game's text files.
+1. Choose **English (original)** and press Play once, which switches the game text back.
 2. Remove the Steam launch option and delete the launcher folder.
 3. Optional: restore your old video settings:
 
@@ -66,12 +66,14 @@ It sets 2560×1440, 32-bit colour, 60 Hz.
 | What | Location |
 |---|---|
 | Game video settings | `HKCU\Software\Crystal Dynamics\Blood Omen 2` |
-| Registry backup, preferences, original game files | `%LOCALAPPDATA%\BO2Launcher` |
+| Registry backup and preferences | `%LOCALAPPDATA%\BO2Launcher` |
 
-## Text packs
+## Spanish text
 
-A pack is a folder `languages\<code>\DATA\...` next to `BO2Launcher.exe`, mirroring the game folder.
-The launcher currently lists Spanish (`es`). No pack is shipped yet.
+The Steam release already ships the Spanish translation inside `DATA/Code.big`, but always asks for
+English. The launcher swaps the names `english` and `spanish` in that file's symbol list (same length,
+nothing else changes). Choosing English swaps them back; Steam's *Verify integrity of game files* also
+restores it. No game data is stored in this repository.
 
 ## Custom cover
 

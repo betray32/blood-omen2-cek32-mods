@@ -11,6 +11,7 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
@@ -56,32 +57,30 @@ public final class Main {
 
         Path launcherDir = launcherDir();
         RegistryVideoSettings video = new RegistryVideoSettings(runner);
-        LanguagePacks packs = new LanguagePacks(launcherDir.resolve("languages"), game.gameDir(), stateDir);
+        TextLanguage language = new TextLanguage(game.gameDir());
         List<DisplayMode> modes = GameModes.detect(runner);
         List<Resolution> choices = modes.stream().map(DisplayMode::resolution).toList();
         Resolution selected = video.read().filter(choices::contains)
                 .filter(r -> settings.containsKey("language"))
                 .orElse(choices.contains(Resolution.QHD) ? Resolution.QHD : choices.get(0));
 
-        boolean spanishReady = packs.isAvailable("es");
-        List<LauncherWindow.Language> languages = List.of(
-                new LauncherWindow.Language(LanguagePacks.ORIGINAL, "English (original)"),
-                new LauncherWindow.Language("es", spanishReady ? "Spanish" : "Spanish (pack not available yet)"));
+        List<LauncherWindow.Language> languages = new ArrayList<>();
+        languages.add(new LauncherWindow.Language(TextLanguage.ENGLISH, "English (original)"));
+        if (language.isSupported()) {
+            languages.add(new LauncherWindow.Language(TextLanguage.SPANISH, "Spanish"));
+        }
 
         AtomicReference<Optional<LauncherWindow.Choice>> answer = new AtomicReference<>();
         SwingUtilities.invokeAndWait(() -> answer.set(new LauncherWindow(choices, selected, languages,
-                settings.getProperty("language", LanguagePacks.ORIGINAL),
+                settings.getProperty("language", TextLanguage.ENGLISH),
                 CoverArt.load(launcherDir, steamDir)).ask()));
         if (answer.get().isEmpty()) {
             return;
         }
         LauncherWindow.Choice choice = answer.get().get();
 
-        List<String> skipped = packs.apply(choice.language());
-        if (!skipped.isEmpty()) {
-            JOptionPane.showMessageDialog(null,
-                    "These files changed since last time and were not restored:\n"
-                            + String.join("\n", skipped));
+        if (language.isSupported()) {
+            language.apply(choice.language());
         }
         video.backupOnce(stateDir.resolve("video-original.reg"));
         video.write(modes.get(choices.indexOf(choice.resolution())));
