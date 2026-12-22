@@ -1,0 +1,7 @@
+target/
+dist/
+*.jpg
+*.png
+*.exe
+*.dll
+*.big
