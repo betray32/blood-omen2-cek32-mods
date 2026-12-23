@@ -5,3 +5,4 @@ dist/
 *.exe
 *.dll
 *.big
+!docs/*.png

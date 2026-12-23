@@ -1,52 +1,43 @@
 # Blood Omen 2 — CEK32 Mods
 
-A small Windows launcher and tools to run **Blood Omen 2: Legacy of Kain** (PC, Steam, App ID 242960)
-comfortably on modern hardware.
+A Windows launcher to run **Blood Omen 2: Legacy of Kain** (PC, Steam, App ID 242960) comfortably on
+modern hardware: borderless fullscreen, the built-in Spanish text and the game settings in one window.
+
+![CEK32 Launcher set to borderless fullscreen with Spanish text](docs/launcher-borderless.png)
+
+## Features
+
+**Display**
+- Borderless fullscreen (needs Re-vamped), window, or exclusive fullscreen (flickered on the test PC).
+- Only the display modes Direct3D 8 reports for your primary display, at 60 Hz when available.
+  Resolution, colour depth and refresh rate are written together.
+- Frame limit (Re-vamped), texture filter, VSync, anti-aliasing and motion blur.
+
+**Game**
+- English or the official Spanish text. Voices stay in English.
+- Blocking style, music and effects volume, mouse inversion.
+- Skips the three logo videos at startup. Story cutscenes are kept.
+
+**Convenience**
+- Finds the game in any Steam library, or asks for `bo2.exe` and remembers it.
+- Backs up the original registry settings before the first change.
+- Can open the game's own setup dialog.
+- Shows the cover art from your local Steam library.
+
+![CEK32 Launcher set to window mode with English text](docs/launcher-window.png)
 
 ## Status
 
 | Feature | State |
 |---|---|
-| Launcher from Steam | Confirmed working in game |
-| Spanish text | Confirmed working in game |
-| Screen flickering | Gone with Re-vamped in windowed mode, see [below](#fixing-screen-flickering) |
-| Game detection | Works with multiple Steam libraries, asks for `bo2.exe` otherwise |
+| Launching from Steam | Confirmed in game |
+| Spanish text | Confirmed in game |
+| Flickering fix | Confirmed with Re-vamped in windowed mode |
+| Window mode, game settings, skipping logos | Built and unit tested; not yet confirmed in game |
 
 Confirmed on one PC: Windows 11, GeForce RTX 5070, several monitors, 2560×1440 primary display.
-
-## Fixing screen flickering
-
-Setting a valid video mode was not enough on the test PC. What worked:
-
-1. Download Re-vamped from [its author's page](https://classicrebirth.com/index.php/download/re-vamped-dll/)
-   (tested with v1.0.0). It is not included in this repository.
-2. Extract `d3d8.dll` next to `bo2.exe`.
-3. Switch the game to windowed mode. At your desktop resolution Re-vamped shows it as a borderless window:
-
-       reg add "HKCU\Software\Crystal Dynamics\Blood Omen 2" /v Windowed /t REG_DWORD /d 1 /f
-
-To undo, delete `d3d8.dll` and run the same command with `/d 0`.
-Re-vamped also adds adaptive widescreen and frame rate options.
-
-## Features
-
-- Finds the game in any Steam library. If it cannot, it asks you to select `bo2.exe` and remembers it.
-- Offers only the display modes Direct3D 8 reports for your primary display, at 60 Hz when available.
-- Writes resolution, colour depth and refresh rate together. A leftover unsupported mode
-  (for example 16-bit at 56 Hz) can make the screen flicker.
-- Backs up the original registry settings before the first change.
-- Switches the on-screen text between English and the official Spanish translation. Voices stay in English.
-- Display mode: borderless fullscreen (needs Re-vamped), window, or exclusive fullscreen, which
-  flickered on the test PC. Window mode uses a resolution smaller than the desktop. Not yet confirmed
-  from the launcher.
-- Changes the game settings from a two-panel window: frame limit (Re-vamped), texture filter, VSync,
-  anti-aliasing, motion blur, blocking style, music and effects volume, and mouse inversion.
-  The meaning of each registry number is inferred from the game's menus and not yet confirmed in game.
-  Gamma and mouse sensitivity stay in the in-game menu.
-- Skips the three logo videos at startup, by renaming the `LogoMovie` keys in `DATA/game.erg`
-  (reversible; story cutscenes are kept; not yet confirmed in game).
-- Can open the game's own setup dialog with its extended options.
-- Shows the cover art from your local Steam library.
+The meaning of each settings number is inferred from the game's menus. Gamma and mouse sensitivity
+stay in the in-game menu.
 
 ## Requirements
 
@@ -56,10 +47,9 @@ Re-vamped also adds adaptive widescreen and frame rate options.
 
 ## Install
 
-1. Get the `BO2Launcher` folder, either way:
-   - GitHub **Actions → launcher → latest run → Artifacts → BO2Launcher-windows**, or
-   - build it: `powershell -ExecutionPolicy Bypass -File launcher\build.ps1`
-     (output in `launcher\dist\BO2Launcher`).
+1. Build the `BO2Launcher` folder: `powershell -ExecutionPolicy Bypass -File launcher\build.ps1`
+   (output in `launcher\dist\BO2Launcher`). The repository's GitHub Actions workflow builds it too,
+   when Actions is available for the account.
 2. Copy the folder somewhere permanent, for example `C:\Games\BO2Launcher`.
 3. In Steam: right-click Blood Omen 2 → **Properties → General → Launch options**:
 
@@ -68,6 +58,18 @@ Re-vamped also adds adaptive widescreen and frame rate options.
 4. Press **Play** in Steam.
 
 You can also run `BO2Launcher.exe` directly, without Steam launch options.
+
+## Fixing screen flickering
+
+Setting a valid video mode was not enough on the test PC. What worked:
+
+1. Download Re-vamped from [its author's page](https://classicrebirth.com/index.php/download/re-vamped-dll/)
+   (tested with v1.0.0). It is not included in this repository.
+2. Extract `d3d8.dll` next to `bo2.exe`.
+3. In the launcher, choose **Borderless fullscreen** or **Window**.
+
+To undo, delete `d3d8.dll` and choose **Exclusive fullscreen**.
+Re-vamped also adds adaptive widescreen and frame rate options.
 
 ## Uninstall
 
@@ -101,7 +103,8 @@ restores it. No game data is stored in this repository.
 
 ## Custom cover
 
-Put `cover.jpg` or `cover.png` next to `BO2Launcher.exe`. No game artwork is stored in this repository.
+Put `cover.jpg` or `cover.png` next to `BO2Launcher.exe`. The screenshots in `docs/` show the
+Steam library artwork; no other game artwork is stored in this repository.
 
 ## Known limitations
 
