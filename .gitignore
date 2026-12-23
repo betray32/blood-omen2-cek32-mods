@@ -6,3 +6,4 @@ dist/
 *.dll
 *.big
 !docs/*.png
+!third_party/revamped/d3d8.dll

@@ -3,6 +3,7 @@ package dev.cek32.bo2launcher;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.DefaultComboBoxModel;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
@@ -46,11 +47,11 @@ public final class LauncherWindow {
 
     /** What the window starts with. */
     public record Setup(List<Resolution> resolutions, Resolution selected, Resolution desktop,
-                        ScreenStyle style, boolean revamped, List<Language> languages,
+                        ScreenStyle style, Toggle revamped, List<Language> languages,
                         String language, Toggle skipIntros, Map<GameOption, Integer> options) {}
 
     public record Choice(Resolution resolution, String language, boolean originalSetup,
-                         ScreenStyle style, boolean skipIntros, Map<GameOption, Integer> options) {}
+                         ScreenStyle style, boolean revamped, boolean skipIntros, Map<GameOption, Integer> options) {}
 
     private final JDialog dialog = new JDialog((JDialog) null, "Blood Omen 2 — CEK32 Launcher", true);
     private final Setup initial;
@@ -60,6 +61,7 @@ public final class LauncherWindow {
     private final JComboBox<String> framerate = combo("30 fps", "60 fps", "120 fps");
     private final JComboBox<String> filtering = combo("None", "Bilinear", "Trilinear", "Anisotropic");
     private final JComboBox<String> blocking = combo("Assisted", "Expert");
+    private final JCheckBox revamped = toggle("Re-vamped patch (by Classic REbirth)");
     private final JCheckBox vsync = toggle("VSync");
     private final JCheckBox antialias = toggle("Anti-aliasing");
     private final JCheckBox motionBlur = toggle("Motion blur");
@@ -72,14 +74,14 @@ public final class LauncherWindow {
 
     public LauncherWindow(Setup initial, Optional<BufferedImage> cover) {
         this.initial = initial;
-        styles = Theme.style(new JComboBox<>(Arrays.stream(ScreenStyle.values())
-                .filter(style -> style != ScreenStyle.BORDERLESS
-                        || initial.revamped() && initial.resolutions().contains(initial.desktop()))
-                .toArray(ScreenStyle[]::new)));
+        styles = Theme.style(new JComboBox<>(ScreenStyle.values()));
         resolutions = Theme.style(new JComboBox<>(initial.resolutions().toArray(Resolution[]::new)));
         languages = Theme.style(new JComboBox<>(initial.languages().toArray(Language[]::new)));
         resolutions.setSelectedItem(initial.selected());
-        styles.setSelectedItem(initial.style());
+        revamped.setEnabled(initial.revamped().available());
+        revamped.setSelected(initial.revamped().selected());
+        revamped.setToolTipText("Borderless window, widescreen and frame limit. Free, non-commercial.");
+        offerStyles(initial.style());
         initial.languages().stream().filter(l -> l.code().equals(initial.language()))
                 .findFirst().ifPresent(languages::setSelectedItem);
         styles.addActionListener(e -> fitResolution());
@@ -95,10 +97,11 @@ public final class LauncherWindow {
         check(invertMouse, GameOption.INVERT_MOUSE);
         music = volume(GameOption.MUSIC);
         effects = volume(GameOption.EFFECTS);
-        framerate.setEnabled(initial.revamped());
-        if (!initial.revamped()) {
-            framerate.setToolTipText("Needs Re-vamped (d3d8.dll) in the game folder");
-        }
+        framerate.setEnabled(revamped.isSelected());
+        revamped.addActionListener(e -> {
+            offerStyles((ScreenStyle) styles.getSelectedItem());
+            framerate.setEnabled(revamped.isSelected());
+        });
         skipIntros.setEnabled(initial.skipIntros().available());
         skipIntros.setSelected(initial.skipIntros().selected());
 
@@ -108,7 +111,7 @@ public final class LauncherWindow {
         cards.add(card("DISPLAY",
                 row("Display mode", styles), row("Resolution", resolutions),
                 row("Frame limit", framerate), row("Texture filter", filtering),
-                vsync, antialias, motionBlur));
+                revamped, vsync, antialias, motionBlur));
         cards.add(card("GAME",
                 row("Text language", languages), row("Blocking", blocking),
                 row("Music", music), row("Effects", effects),
@@ -121,6 +124,7 @@ public final class LauncherWindow {
         root.add(footer(), BorderLayout.SOUTH);
 
         dialog.setContentPane(root);
+        dialog.setIconImages(AppIcon.images());
         dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
         dialog.setResizable(false);
         dialog.pack();
@@ -139,7 +143,7 @@ public final class LauncherWindow {
 
     private Choice collect() {
         Map<GameOption, Integer> options = new EnumMap<>(GameOption.class);
-        if (initial.revamped()) {
+        if (revamped.isSelected()) {
             options.put(GameOption.FRAMERATE, framerate.getSelectedIndex());
         }
         options.put(GameOption.FILTER, filtering.getSelectedIndex());
@@ -152,7 +156,20 @@ public final class LauncherWindow {
         options.put(GameOption.EFFECTS, effects.getValue());
         return new Choice((Resolution) resolutions.getSelectedItem(),
                 ((Language) languages.getSelectedItem()).code(), originalSetup.isSelected(),
-                (ScreenStyle) styles.getSelectedItem(), skipIntros.isSelected(), options);
+                (ScreenStyle) styles.getSelectedItem(), revamped.isSelected(), skipIntros.isSelected(), options);
+    }
+
+    /** Borderless is only offered while Re-vamped is on. */
+    private void offerStyles(ScreenStyle wanted) {
+        boolean borderless = revamped.isSelected() && initial.resolutions().contains(initial.desktop());
+        ScreenStyle[] offered = Arrays.stream(ScreenStyle.values())
+                .filter(style -> style != ScreenStyle.BORDERLESS || borderless)
+                .toArray(ScreenStyle[]::new);
+        styles.setModel(new DefaultComboBoxModel<>(offered));
+        styles.setSelectedItem(!borderless && wanted == ScreenStyle.BORDERLESS ? ScreenStyle.WINDOW : wanted);
+        if (resolutions.getSelectedItem() != null) {
+            fitResolution();
+        }
     }
 
     private void fitResolution() {

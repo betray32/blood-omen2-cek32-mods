@@ -71,14 +71,18 @@ public final class Main {
             languages.add(new LauncherWindow.Language(TextLanguage.SPANISH, "Spanish"));
         }
 
-        boolean revamped = Files.isRegularFile(game.gameDir().resolve("d3d8.dll"));
+        Revamped patch = new Revamped(launcherDir, game.gameDir());
+        // Offered switched on the first time, because it is what stops the flickering.
+        boolean useRevamped = patch.isInstalled()
+                || patch.canToggle() && !settings.containsKey("language");
+        LauncherWindow.Toggle revamped = new LauncherWindow.Toggle(patch.canToggle(), useRevamped);
         IntroVideos intros = new IntroVideos(game.gameDir());
         LauncherWindow.Toggle skipIntros = new LauncherWindow.Toggle(intros.isSupported(), intros.isSkipped());
         java.awt.DisplayMode screen = GraphicsEnvironment.getLocalGraphicsEnvironment()
                 .getDefaultScreenDevice().getDisplayMode();
         Resolution desktop = new Resolution(screen.getWidth(), screen.getHeight());
 
-        ScreenStyle style = ScreenStyle.current(video.isWindowed(), selected, desktop, revamped);
+        ScreenStyle style = ScreenStyle.current(video.isWindowed(), selected, desktop, useRevamped);
 
         AtomicReference<Optional<LauncherWindow.Choice>> answer = new AtomicReference<>();
         LauncherWindow.Setup setup = new LauncherWindow.Setup(choices, selected, desktop, style, revamped,
@@ -96,6 +100,7 @@ public final class Main {
         }
         video.backupOnce(stateDir.resolve("video-original.reg"));
         video.write(modes.get(choices.indexOf(choice.resolution())));
+        patch.setEnabled(choice.revamped());
         video.setWindowed(choice.style().windowed());
         video.writeOptions(choice.options());
         if (intros.isSupported()) {

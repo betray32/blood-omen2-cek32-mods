@@ -8,6 +8,7 @@ modern hardware: borderless fullscreen, the built-in Spanish text and the game s
 ## Features
 
 **Display**
+- Includes Re-vamped by Classic REbirth (see [Credits](#credits)), switchable from the launcher.
 - Borderless fullscreen (needs Re-vamped), window, or exclusive fullscreen (flickered on the test PC).
 - Only the display modes Direct3D 8 reports for your primary display, at 60 Hz when available.
   Resolution, colour depth and refresh rate are written together.
@@ -61,15 +62,25 @@ You can also run `BO2Launcher.exe` directly, without Steam launch options.
 
 ## Fixing screen flickering
 
-Setting a valid video mode was not enough on the test PC. What worked:
+Setting a valid video mode was not enough on the test PC; what worked was
+[Re-vamped](https://classicrebirth.com/index.php/blood-omen-2-re-vamped/) in windowed mode.
+The launcher includes it: leave **Re-vamped patch** on and choose **Borderless fullscreen** or
+**Window**. Switching it off removes it from the game folder.
 
-1. Download Re-vamped from [its author's page](https://classicrebirth.com/index.php/download/re-vamped-dll/)
-   (tested with v1.0.0). It is not included in this repository.
-2. Extract `d3d8.dll` next to `bo2.exe`.
-3. In the launcher, choose **Borderless fullscreen** or **Window**.
+## Credits
 
-To undo, delete `d3d8.dll` and choose **Exclusive fullscreen**.
-Re-vamped also adds adaptive widescreen and frame rate options.
+**[Blood Omen 2: Re-vamped](https://classicrebirth.com/index.php/blood-omen-2-re-vamped/)** (v1.0.0)
+is the work of **[Classic REbirth](https://classicrebirth.com/) (Gemini)**. All credit for the patch
+is theirs: borderless and windowed modes, adaptive widescreen, Direct3D 8 to 9 support, SMAA, frame
+rate options and fixes for crashes in the digital releases. This launcher only ships and installs it.
+
+- It is included unmodified in [`third_party/revamped`](third_party/revamped/NOTICE.md).
+- It is licensed under [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/):
+  attribution required, no commercial use, no modified copies.
+- Get the latest version from [its official page](https://classicrebirth.com/index.php/download/re-vamped-dll/).
+- Re-vamped builds on [Direct3D8to9](https://github.com/crosire/d3d8to9).
+
+This project is not affiliated with or endorsed by Classic REbirth.
 
 ## Uninstall
 
@@ -108,7 +119,7 @@ Steam library artwork; no other game artwork is stored in this repository.
 
 ## Known limitations
 
-- The launcher sets the video mode but does not fix aspect ratio or install Re-vamped.
+- Widescreen comes from Re-vamped; without it the image is stretched.
 - No subtitles. No subtitle system was found in the game files, and no mod that adds one.
 - Only the primary display is considered.
 - `ModeID` is written as the Direct3D 8 mode index. This is inferred, not documented.
@@ -125,4 +136,5 @@ See [SPECIFICATION.md](SPECIFICATION.md) for the project goals.
 The code and documentation are released under the [MIT License](LICENSE).
 
 The license does not cover Blood Omen 2, its artwork (including what appears in the screenshots) or
-Re-vamped; those belong to their respective owners. This project is not affiliated with them.
+Re-vamped (CC BY-NC-ND 4.0, see [Credits](#credits)); those belong to their respective owners.
+This project is not affiliated with them.

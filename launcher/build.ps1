@@ -10,5 +10,9 @@ New-Item -ItemType Directory target\app | Out-Null
 Copy-Item target\bo2launcher-0.1.0.jar target\app\
 
 jpackage --type app-image --name BO2Launcher --input target\app `
-    --main-jar bo2launcher-0.1.0.jar --dest dist
+    --main-jar bo2launcher-0.1.0.jar --icon icon.ico --dest dist
 if ($LASTEXITCODE -ne 0) { throw 'jpackage failed' }
+
+# Re-vamped by Classic REbirth (CC BY-NC-ND 4.0), shipped unmodified with its license.
+New-Item -ItemType Directory dist\BO2Launcher\revamped | Out-Null
+Copy-Item ..\third_party\revamped\* dist\BO2Launcher\revamped\

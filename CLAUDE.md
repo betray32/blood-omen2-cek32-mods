@@ -4,7 +4,7 @@ Reply to the user in Spanish. Everything committed to the repository is in Engli
 Read `README.md` and `SPECIFICATION.md`.
 
 ## Open items
-- Flickering was fixed with Re-vamped (`d3d8.dll`, not in the repo) plus `Windowed=1`; keep both.
+- Flickering was fixed with Re-vamped (`third_party/revamped`, never modify it) plus `Windowed=1`; keep both.
 - Check widescreen proportions and accented characters during longer play.
 
 ## Development
