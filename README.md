@@ -18,7 +18,7 @@
 | Mod | Author | What it does | Tested in game |
 |---|---|---|---|
 | Re-vamped | Classic REbirth | Stops the flickering; borderless, widescreen, frame limit | ✅ |
-| Subtitles *(preview)* | Grupa Polonizacyjna Nosgothica | Captions: 13 lines included, more can be [made from your copy](#more-subtitles) | ✅ |
+| Subtitles *(preview)* | Grupa Polonizacyjna Nosgothica (engine), CEK32 (new lines) | Captions: we are transcribing and translating the game [area by area](#more-subtitles) | ✅ |
 | Skip intro logos | CEK32 | Goes straight past the company logos | ✅ |
 | Faster blood drinking | suloku | Drinking takes 1-2 seconds, Kain rarely wipes his mouth | Not yet |
 
@@ -52,6 +52,10 @@ Subtitles show from the start of a new game. For your own header art, put `cover
 `BO2Launcher.exe`.
 
 ## More subtitles
+
+The subtitle engine, and the English text of the opening scene, come from Grupa Polonizacyjna Nosgothica.
+CEK32 is carrying the work on: transcribing the other voice lines and translating them into Spanish.
+So far that covers the Slums and the Smuggler's Den.
 
 The repository only carries 13 lines, because the script belongs to the game's owners. You can make captions
 for more areas from your own copy, with Python and an NVIDIA card:
@@ -104,7 +108,8 @@ All the credit for these mods goes to their authors. This project is not affilia
   modified copies. [Notice](third_party/revamped/NOTICE.md) ·
   [Latest version](https://classicrebirth.com/index.php/download/re-vamped-dll/)
 - **[Blood Omen 2 PL](https://github.com/Grupa-Polonizacyjna-Nosgothica/blood-omen-2-pl)** by
-  **Grupa Polonizacyjna Nosgothica** (MIT): the subtitle patch and the English text of the opening scene.
+  **Grupa Polonizacyjna Nosgothica** (MIT): the subtitle patch and the English text of the opening scene. The transcription and Spanish translation of
+  the other lines are CEK32's work.
   [Notice](third_party/blood-omen-2-pl/NOTICE.md)
 - **[Blood Omen 2 Retuner](https://github.com/suloku/BO2_patcher)** by **suloku** (GPL-3.0): the values of its
   "Faster Sucking" preset. [Notice](third_party/retuner/NOTICE.md)

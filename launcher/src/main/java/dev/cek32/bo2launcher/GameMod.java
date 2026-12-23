@@ -5,7 +5,7 @@ public enum GameMod {
 
     REVAMPED("Classic REbirth"),
     RETUNER("suloku (BO2 Retuner)"),
-    SUBTITLES("Grupa Polonizacyjna Nosgothica"),
+    SUBTITLES("Nosgothica (engine) + CEK32"),
     SKIP_INTROS("CEK32");
 
     final String author;
