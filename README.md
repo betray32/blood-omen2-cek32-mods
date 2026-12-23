@@ -86,8 +86,7 @@ Steam's *Verify integrity of game files* also restores the original game files.
 - Without Re-vamped the image is stretched on widescreen, and exclusive fullscreen flickered on the test PC.
 - Subtitles only accept the known `bo2.exe` (SHA-256 `4abee85a…9ade`, Steam and GOG). The game has about
   1,400 spoken lines.
-- The raised caption position is not yet confirmed in game, and the game writes the speaker's name beside
-  the last line.
+- The game writes the speaker's name beside the last line of a caption, and long speeches show as one block.
 
 ## Credits
 
