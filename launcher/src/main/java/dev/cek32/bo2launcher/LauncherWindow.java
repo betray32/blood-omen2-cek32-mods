@@ -15,7 +15,6 @@ import javax.swing.JSlider;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
@@ -334,19 +333,28 @@ public final class LauncherWindow {
         dialog.getRootPane().setDefaultButton(play);
 
         Theme.text(originalSetup, Theme.MUTED);
-        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
-        right.setOpaque(false);
-        right.add(cancel);
-        right.add(play);
-
-        JPanel footer = new JPanel();
-        footer.setLayout(new BoxLayout(footer, BoxLayout.X_AXIS));
+        // Steam shows its overlay message in the bottom right corner, so nothing goes there.
+        JPanel left = side(originalSetup);
+        JPanel right = side(cancel);
+        JPanel footer = new JPanel(new BorderLayout(10, 0));
         footer.setOpaque(false);
-        footer.setBorder(BorderFactory.createEmptyBorder(14, 24, 18, 14));
-        footer.add(originalSetup);
-        footer.add(Box.createHorizontalGlue());
-        footer.add(right);
+        footer.setBorder(BorderFactory.createEmptyBorder(14, 24, 18, 24));
+        footer.add(left, BorderLayout.WEST);
+        footer.add(play, BorderLayout.CENTER);
+        footer.add(right, BorderLayout.EAST);
         return footer;
+    }
+
+    /** Both sides have the same width, which keeps the play button in the middle. */
+    private static JPanel side(JComponent content) {
+        JPanel side = new JPanel(new GridBagLayout());
+        side.setOpaque(false);
+        GridBagConstraints c = new GridBagConstraints();
+        c.weightx = 1;
+        c.anchor = GridBagConstraints.WEST;
+        side.add(content, c);
+        side.setPreferredSize(new Dimension(400, 45));
+        return side;
     }
 
     private static JComponent banner(Optional<BufferedImage> cover) {
