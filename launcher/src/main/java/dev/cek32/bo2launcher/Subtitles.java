@@ -1,6 +1,9 @@
 package dev.cek32.bo2launcher;
 
 import java.io.IOException;
+import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -28,12 +31,19 @@ public final class Subtitles {
     private static final String CODES = "ABCDEFGHIJKLMNOPQRTUVWXYZ";
     private static final String PLAIN = "abcdefghijklmnopqrstuvwxyz0123456789 !%'()+,-./:;?";
 
+    // Caption settings in DATA/Code.big: maxTime, lineBottom, leftIndent, rightIndent, label gap.
+    // lineBottom is the screen height of the last line, from -1 (bottom edge) to 1 (top). At the
+    // game's own -0.9 the black cinematic bar cuts through captions of more than one line.
+    private static final float GAME_HEIGHT = -0.9f;
+    private static final float RAISED_HEIGHT = -0.8f;
+
     private record Range(int offset, byte[] bytes) {}
 
     private final Path source;
     private final Path exe;
     private final Path backup;
     private final Path texts;
+    private final Path settings;
     private final String supportedExe;
 
     public Subtitles(Path launcherDir, Path gameDir) {
@@ -45,6 +55,7 @@ public final class Subtitles {
         this.exe = gameDir.resolve("bo2.exe");
         this.backup = gameDir.resolve("bo2.exe.original");
         this.texts = gameDir.resolve("DATA").resolve("texts");
+        this.settings = gameDir.resolve("DATA").resolve("Code.big");
         this.supportedExe = supportedExe;
     }
 
@@ -71,6 +82,7 @@ public final class Subtitles {
         for (Path file : packFiles(language)) {
             Files.write(texts.resolve(file.getFileName()), encode(Files.readString(file)));
         }
+        setHeight(RAISED_HEIGHT);
         if (isEnabled()) {
             return;
         }
@@ -83,6 +95,7 @@ public final class Subtitles {
     }
 
     public void disable() throws IOException {
+        setHeight(GAME_HEIGHT);
         if (!isEnabled()) {
             return;
         }
@@ -92,6 +105,33 @@ public final class Subtitles {
         replaceExe(Files.readAllBytes(backup));
         Files.delete(backup);
         removeTexts();
+    }
+
+    /** Changes only the caption height, and only where the surrounding settings are the known ones. */
+    private void setHeight(float height) throws IOException {
+        if (!Files.isRegularFile(settings)) {
+            return;
+        }
+        // ISO-8859-1 maps every byte to one char, so string offsets are file offsets.
+        String content = Files.readString(settings, StandardCharsets.ISO_8859_1);
+        for (float current : new float[] {GAME_HEIGHT, RAISED_HEIGHT}) {
+            int offset = content.indexOf(captionSettings(current));
+            if (offset >= 0) {
+                if (current != height) {
+                    try (RandomAccessFile out = new RandomAccessFile(settings.toFile(), "rw")) {
+                        out.seek(offset);
+                        out.write(captionSettings(height).getBytes(StandardCharsets.ISO_8859_1));
+                    }
+                }
+                return;
+            }
+        }
+    }
+
+    static String captionSettings(float height) {
+        ByteBuffer bytes = ByteBuffer.allocate(20).order(ByteOrder.LITTLE_ENDIAN);
+        bytes.putFloat(10f).putFloat(height).putFloat(0.075f).putFloat(0.075f).putFloat(0.05f);
+        return new String(bytes.array(), StandardCharsets.ISO_8859_1);
     }
 
     /** Converts UTF-8 caption files to the game's codes. Keys, quotes and line breaks are kept. */

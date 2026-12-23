@@ -11,8 +11,8 @@ borderless fullscreen, the built-in Spanish text, the game settings and a switch
 |---|---|---|---|
 | Re-vamped | Classic REbirth | Stops the flickering; adds borderless, widescreen and a frame limit | Confirmed in game |
 | Faster blood drinking | suloku (BO2 Retuner) | Drinking takes 1-2 seconds, Kain rarely wipes his mouth, fixes the lore overflow bug | Tested on a copy of the game files; not yet confirmed in game |
-| Subtitles | Grupa Polonizacyjna Nosgothica | Switches on the game's hidden caption system | **Preview:** only 13 lines of the opening area have text |
-| Skip intro logos | CEK32 | Skips the three logo videos; story cutscenes are kept | Not yet confirmed in game |
+| Subtitles | Grupa Polonizacyjna Nosgothica | Switches on the game's hidden caption system | Confirmed in game. **Preview:** only 13 lines of the opening area have text |
+| Skip intro logos | CEK32 | Skips the three logo videos; story cutscenes are kept | Confirmed in game |
 
 Each mod has its own switch, and a tooltip that explains it. Switching a mod off restores the original
 game files. See [Credits](#credits), and [docs/mods.md](docs/mods.md) for the rules to join the pack and
@@ -45,7 +45,10 @@ the other mods reviewed.
 | Launching from Steam | Confirmed in game |
 | Spanish text | Confirmed in game |
 | Flickering fix | Confirmed with Re-vamped in windowed mode |
-| Faster blood drinking, subtitles, mod list, window mode, game settings, skipping logos | Built and unit tested; not yet confirmed in game |
+| Window mode | Confirmed in game |
+| Skipping intro logos | Confirmed in game |
+| Subtitles (opening area) | Confirmed in game |
+| Faster blood drinking, mod list, game settings, raised caption height | Built and unit tested; not yet confirmed in game |
 
 Confirmed on one PC: Windows 11, GeForce RTX 5070, several monitors, 2560×1440 primary display.
 The meaning of each settings number is inferred from the game's menus. Gamma and mouse sensitivity

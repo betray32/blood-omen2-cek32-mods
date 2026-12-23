@@ -47,6 +47,18 @@ class SubtitlesTest {
     }
 
     @Test
+    void raisesTheCaptionsAboveTheCinematicBar() throws IOException {
+        Path settings = Files.createDirectories(temp.resolve("game/DATA")).resolve("Code.big");
+        String original = "before" + Subtitles.captionSettings(-0.9f) + "after";
+        Files.writeString(settings, original, StandardCharsets.ISO_8859_1);
+        subtitles.enable("es");
+        assertEquals("before" + Subtitles.captionSettings(-0.8f) + "after",
+                Files.readString(settings, StandardCharsets.ISO_8859_1));
+        subtitles.disable();
+        assertEquals(original, Files.readString(settings, StandardCharsets.ISO_8859_1));
+    }
+
+    @Test
     void refusesAnUnknownExecutable() throws IOException {
         Files.writeString(exe, "another version");
         assertFalse(subtitles.isSupported());

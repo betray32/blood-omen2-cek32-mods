@@ -15,8 +15,8 @@ Figures and permissions were read on 2026-12-23. Check them again before acting 
 |---|---|---|
 | [Re-vamped](https://classicrebirth.com/index.php/blood-omen-2-re-vamped/) | Classic REbirth | Confirmed in game. CC BY-NC-ND 4.0, included unmodified |
 | [Blood Omen 2 Retuner](https://github.com/suloku/BO2_patcher), "Faster Sucking" preset | suloku | Added at the project owner's request; little public feedback. Applied and reverted on a copy of the game files, not yet confirmed in game. GPL-3.0 |
-| [Subtitle patch](https://github.com/Grupa-Polonizacyjna-Nosgothica/blood-omen-2-pl) | Grupa Polonizacyjna Nosgothica | Preview at the project owner's request: 13 lines, off by default, not yet confirmed in game. MIT |
-| Skip intro logos | CEK32 | Not yet confirmed in game |
+| [Subtitle patch](https://github.com/Grupa-Polonizacyjna-Nosgothica/blood-omen-2-pl) | Grupa Polonizacyjna Nosgothica | Preview at the project owner's request: 13 lines, off by default, confirmed in game. MIT |
+| Skip intro logos | CEK32 | Confirmed in game |
 
 ## Not in the pack
 
