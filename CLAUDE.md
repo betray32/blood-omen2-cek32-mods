@@ -5,6 +5,9 @@ Read `README.md` and `SPECIFICATION.md`.
 
 ## Open items
 - Flickering was fixed with Re-vamped (`third_party/revamped`, never modify it) plus `Windowed=1`; keep both.
+- Subtitles: texts live in `subtitles/<language>/*.cnv` (UTF-8, encoded on install). Confirm the opening
+  scene in game, then transcribe and translate the remaining lines.
+- Only add mods that are proven, well reviewed and redistributable. Candidates: `docs/mods.md`.
 - Check widescreen proportions and accented characters during longer play.
 
 ## Development

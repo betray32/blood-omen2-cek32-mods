@@ -8,12 +8,18 @@ import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JList;
+import javax.swing.JScrollBar;
+import javax.swing.JScrollPane;
 import javax.swing.JSlider;
+import javax.swing.ToolTipManager;
+import javax.swing.UIManager;
 import javax.swing.plaf.basic.BasicComboBoxUI;
+import javax.swing.plaf.basic.BasicScrollBarUI;
 import javax.swing.plaf.basic.BasicSliderUI;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -102,7 +108,7 @@ final class Theme {
             @Override
             public void paintIcon(Component c, Graphics graphics, int x, int y) {
                 Graphics2D g = smooth(graphics);
-                g.setColor(box.isSelected() ? ACCENT : FIELD.brighter());
+                g.setColor(!box.isEnabled() ? FIELD : box.isSelected() ? ACCENT : FIELD.brighter());
                 g.fillRoundRect(x, y, 38, 20, 20, 20);
                 g.setColor(box.isEnabled() ? TEXT : MUTED);
                 g.fillOval(x + (box.isSelected() ? 20 : 2), y + 2, 16, 16);
@@ -145,10 +151,64 @@ final class Theme {
 
             @Override
             public void paintFocus(Graphics g) {
-                // the thumb is visible enough
+                g.setColor(MUTED);
+                g.drawRoundRect(focusRect.x, focusRect.y, focusRect.width - 1, focusRect.height - 1, 8, 8);
             }
         });
         return slider;
+    }
+
+    static void styleToolTips() {
+        UIManager.put("ToolTip.background", FIELD);
+        UIManager.put("ToolTip.foreground", TEXT);
+        UIManager.put("ToolTip.font", BODY);
+        UIManager.put("ToolTip.border", BorderFactory.createLineBorder(ACCENT));
+        // Long enough to read a whole description.
+        ToolTipManager.sharedInstance().setDismissDelay(30_000);
+    }
+
+    static JScrollPane scroll(JComponent content, Dimension size) {
+        JScrollPane pane = new JScrollPane(content, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        pane.setOpaque(false);
+        pane.getViewport().setOpaque(false);
+        pane.setBorder(BorderFactory.createEmptyBorder());
+        pane.setPreferredSize(size);
+        JScrollBar bar = pane.getVerticalScrollBar();
+        bar.setUnitIncrement(20);
+        bar.setOpaque(false);
+        bar.setPreferredSize(new Dimension(8, 0));
+        bar.setUI(new BasicScrollBarUI() {
+            @Override
+            protected void paintTrack(Graphics g, JComponent c, Rectangle bounds) {
+                // only the thumb is drawn
+            }
+
+            @Override
+            protected void paintThumb(Graphics graphics, JComponent c, Rectangle bounds) {
+                Graphics2D g = smooth(graphics);
+                g.setColor(MUTED);
+                g.fillRoundRect(bounds.x + 1, bounds.y, bounds.width - 2, bounds.height, 6, 6);
+                g.dispose();
+            }
+
+            @Override
+            protected JButton createDecreaseButton(int orientation) {
+                return noButton();
+            }
+
+            @Override
+            protected JButton createIncreaseButton(int orientation) {
+                return noButton();
+            }
+
+            private JButton noButton() {
+                JButton none = new JButton();
+                none.setPreferredSize(new Dimension(0, 0));
+                return none;
+            }
+        });
+        return pane;
     }
 
     static JButton button(String text, boolean primary) {

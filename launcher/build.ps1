@@ -16,3 +16,7 @@ if ($LASTEXITCODE -ne 0) { throw 'jpackage failed' }
 # Re-vamped by Classic REbirth (CC BY-NC-ND 4.0), shipped unmodified with its license.
 New-Item -ItemType Directory dist\BO2Launcher\revamped | Out-Null
 Copy-Item ..\third_party\revamped\* dist\BO2Launcher\revamped\
+
+# Caption texts, and the subtitle patch by Grupa Polonizacyjna Nosgothica (MIT) with its license.
+Copy-Item -Recurse ..\subtitles dist\BO2Launcher\subtitles
+Copy-Item ..\third_party\blood-omen-2-pl\* dist\BO2Launcher\subtitles\

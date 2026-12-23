@@ -1,14 +1,25 @@
 # Blood Omen 2 — CEK32 Mods
 
-A Windows launcher to run **Blood Omen 2: Legacy of Kain** (PC, Steam, App ID 242960) comfortably on
-modern hardware: borderless fullscreen, the built-in Spanish text and the game settings in one window.
+A Windows launcher and mod pack for **Blood Omen 2: Legacy of Kain** (PC, Steam, App ID 242960):
+borderless fullscreen, the built-in Spanish text, the game settings and a switch for each mod, in one window.
 
 ![CEK32 Launcher set to borderless fullscreen with Spanish text](docs/launcher-borderless.png)
+
+## Mods in the pack
+
+| Mod | Author | What it does | State |
+|---|---|---|---|
+| Re-vamped | Classic REbirth | Stops the flickering; adds borderless, widescreen and a frame limit | Confirmed in game |
+| Subtitles | Grupa Polonizacyjna Nosgothica | Switches on the game's hidden caption system | **Preview:** only 13 lines of the opening area have text |
+| Skip intro logos | CEK32 | Skips the three logo videos; story cutscenes are kept | Not yet confirmed in game |
+
+Each mod has its own switch, and a tooltip that explains it. Switching a mod off restores the original
+game files. See [Credits](#credits), and [docs/mods.md](docs/mods.md) for the rules to join the pack and
+the other mods reviewed.
 
 ## Features
 
 **Display**
-- Includes Re-vamped by Classic REbirth (see [Credits](#credits)), switchable from the launcher.
 - Borderless fullscreen (needs Re-vamped), window, or exclusive fullscreen (flickered on the test PC).
 - Only the display modes Direct3D 8 reports for your primary display, at 60 Hz when available.
   Resolution, colour depth and refresh rate are written together.
@@ -17,7 +28,6 @@ modern hardware: borderless fullscreen, the built-in Spanish text and the game s
 **Game**
 - English or the official Spanish text. Voices stay in English.
 - Blocking style, music and effects volume, mouse inversion.
-- Skips the three logo videos at startup. Story cutscenes are kept.
 
 **Convenience**
 - Finds the game in any Steam library, or asks for `bo2.exe` and remembers it.
@@ -34,7 +44,7 @@ modern hardware: borderless fullscreen, the built-in Spanish text and the game s
 | Launching from Steam | Confirmed in game |
 | Spanish text | Confirmed in game |
 | Flickering fix | Confirmed with Re-vamped in windowed mode |
-| Window mode, game settings, skipping logos | Built and unit tested; not yet confirmed in game |
+| Subtitles, mod list, window mode, game settings, skipping logos | Built and unit tested; not yet confirmed in game |
 
 Confirmed on one PC: Windows 11, GeForce RTX 5070, several monitors, 2560×1440 primary display.
 The meaning of each settings number is inferred from the game's menus. Gamma and mouse sensitivity
@@ -64,7 +74,7 @@ You can also run `BO2Launcher.exe` directly, without Steam launch options.
 
 Setting a valid video mode was not enough on the test PC; what worked was
 [Re-vamped](https://classicrebirth.com/index.php/blood-omen-2-re-vamped/) in windowed mode.
-The launcher includes it: leave **Re-vamped patch** on and choose **Borderless fullscreen** or
+The launcher includes it: leave **Re-vamped** on and choose **Borderless fullscreen** or
 **Window**. Switching it off removes it from the game folder.
 
 ## Credits
@@ -80,11 +90,18 @@ rate options and fixes for crashes in the digital releases. This launcher only s
 - Get the latest version from [its official page](https://classicrebirth.com/index.php/download/re-vamped-dll/).
 - Re-vamped builds on [Direct3D8to9](https://github.com/crosire/d3d8to9).
 
-This project is not affiliated with or endorsed by Classic REbirth.
+**[Blood Omen 2 PL](https://github.com/Grupa-Polonizacyjna-Nosgothica/blood-omen-2-pl)** by
+**Grupa Polonizacyjna Nosgothica** (MIT) found the caption system hidden in the PC game and made the
+patch that switches it on. The PC game has the captions code but no text, so every line has to be
+written. The launcher applies their patch, included unmodified in
+[`third_party/blood-omen-2-pl`](third_party/blood-omen-2-pl/NOTICE.md). The English text of the opening
+scene is also theirs.
+
+This project is not affiliated with or endorsed by any of these authors.
 
 ## Uninstall
 
-1. Choose **English (original)** and press Play once, which switches the game text back.
+1. Switch every mod off, choose **English (original)** and press Play once. This restores the game files.
 2. Remove the Steam launch option and delete the launcher folder.
 3. Optional: restore your old video settings:
 
@@ -120,7 +137,8 @@ Steam library artwork; no other game artwork is stored in this repository.
 ## Known limitations
 
 - Widescreen comes from Re-vamped; without it the image is stretched.
-- No subtitles. No subtitle system was found in the game files, and no mod that adds one.
+- Subtitles cover 13 lines so far; about 1,400 spoken lines remain. They need the known `bo2.exe`
+  (SHA-256 `4abee85a…9ade`, shared by the Steam and GOG releases); other versions are left untouched.
 - Only the primary display is considered.
 - `ModeID` is written as the Direct3D 8 mode index. This is inferred, not documented.
 
@@ -136,5 +154,5 @@ See [SPECIFICATION.md](SPECIFICATION.md) for the project goals.
 The code and documentation are released under the [MIT License](LICENSE).
 
 The license does not cover Blood Omen 2, its artwork (including what appears in the screenshots) or
-Re-vamped (CC BY-NC-ND 4.0, see [Credits](#credits)); those belong to their respective owners.
+Re-vamped (CC BY-NC-ND 4.0) and the subtitle patch (MIT), see [Credits](#credits); those belong to their respective owners.
 This project is not affiliated with them.

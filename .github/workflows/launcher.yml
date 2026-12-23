@@ -1,7 +1,7 @@
 name: launcher
 on:
   push:
-    paths: ['launcher/**', 'third_party/**', '.github/workflows/launcher.yml']
+    paths: ['launcher/**', 'third_party/**', 'subtitles/**', '.github/workflows/launcher.yml']
   workflow_dispatch:
 jobs:
   build:

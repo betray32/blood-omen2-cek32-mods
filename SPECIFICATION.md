@@ -36,8 +36,8 @@ The points below apply only to text found to be missing from it.
 - Translate player-visible text: menus, options, messages, hints, names and descriptions.
   Inventory the resources first to determine real coverage.
 - Keep voices, music and sound effects. Keep Legacy of Kain names and terms consistent.
-- Check whether this edition has a usable subtitle system. If not, document it; adding subtitles
-  needs a separate design.
+- The engine has a caption system that is switched off and has no text. The launcher switches it on;
+  the dialogue still has to be transcribed and translated.
 - Separate visible text from identifiers, paths and internal symbols.
 - Respect container references, limits and structure; keep format placeholders.
 - Verify accents, ñ, inverted punctuation and font support, and that text fits its boxes.

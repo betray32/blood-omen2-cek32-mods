@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.concurrent.atomic.AtomicReference;
@@ -76,6 +77,9 @@ public final class Main {
         boolean useRevamped = patch.isInstalled()
                 || patch.canToggle() && !settings.containsKey("language");
         LauncherWindow.Toggle revamped = new LauncherWindow.Toggle(patch.canToggle(), useRevamped);
+        Subtitles subtitles = new Subtitles(launcherDir, game.gameDir());
+        LauncherWindow.Toggle showSubtitles =
+                new LauncherWindow.Toggle(subtitles.isSupported(), subtitles.isEnabled());
         IntroVideos intros = new IntroVideos(game.gameDir());
         LauncherWindow.Toggle skipIntros = new LauncherWindow.Toggle(intros.isSupported(), intros.isSkipped());
         java.awt.DisplayMode screen = GraphicsEnvironment.getLocalGraphicsEnvironment()
@@ -85,8 +89,9 @@ public final class Main {
         ScreenStyle style = ScreenStyle.current(video.isWindowed(), selected, desktop, useRevamped);
 
         AtomicReference<Optional<LauncherWindow.Choice>> answer = new AtomicReference<>();
-        LauncherWindow.Setup setup = new LauncherWindow.Setup(choices, selected, desktop, style, revamped,
-                languages, settings.getProperty("language", TextLanguage.ENGLISH), skipIntros,
+        LauncherWindow.Setup setup = new LauncherWindow.Setup(choices, selected, desktop, style,
+                languages, settings.getProperty("language", TextLanguage.ENGLISH),
+                Map.of(GameMod.REVAMPED, revamped, GameMod.SUBTITLES, showSubtitles, GameMod.SKIP_INTROS, skipIntros),
                 video.readOptions());
         SwingUtilities.invokeAndWait(() -> answer.set(
                 new LauncherWindow(setup, CoverArt.load(launcherDir, steamDir)).ask()));
@@ -98,13 +103,20 @@ public final class Main {
         if (language.isSupported()) {
             language.apply(choice.language());
         }
+        if (showSubtitles.available()) {
+            if (choice.mods().contains(GameMod.SUBTITLES)) {
+                subtitles.enable(choice.language());
+            } else {
+                subtitles.disable();
+            }
+        }
         video.backupOnce(stateDir.resolve("video-original.reg"));
         video.write(modes.get(choices.indexOf(choice.resolution())));
-        patch.setEnabled(choice.revamped());
+        patch.setEnabled(choice.mods().contains(GameMod.REVAMPED));
         video.setWindowed(choice.style().windowed());
         video.writeOptions(choice.options());
         if (intros.isSupported()) {
-            intros.setSkipped(choice.skipIntros());
+            intros.setSkipped(choice.mods().contains(GameMod.SKIP_INTROS));
         }
         if (choice.originalSetup()) {
             video.enableExtendedDialog();
