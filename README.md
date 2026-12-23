@@ -119,3 +119,10 @@ Steam library artwork; no other game artwork is stored in this repository.
     mvn package
 
 See [SPECIFICATION.md](SPECIFICATION.md) for the project goals.
+
+## License
+
+The code and documentation are released under the [MIT License](LICENSE).
+
+The license does not cover Blood Omen 2, its artwork (including what appears in the screenshots) or
+Re-vamped; those belong to their respective owners. This project is not affiliated with them.
