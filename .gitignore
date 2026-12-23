@@ -6,4 +6,5 @@ dist/
 *.dll
 *.big
 !docs/*.png
+!launcher/src/main/resources/dev/cek32/bo2launcher/icon.png
 !third_party/revamped/d3d8.dll
