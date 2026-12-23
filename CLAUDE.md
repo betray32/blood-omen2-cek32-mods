@@ -4,10 +4,8 @@ Reply to the user in Spanish. Everything committed to the repository is in Engli
 Read `README.md` and `SPECIFICATION.md`.
 
 ## Open items
-- Confirm in game that 2560x1440 at 60 Hz runs without flicker.
-- Test the launcher from Steam with `%command%`.
-- Evaluate Re-vamped for widescreen.
-- Confirm in game that the Spanish text shows correctly, including accented characters.
+- Flickering was fixed with Re-vamped (`d3d8.dll`, not in the repo) plus `Windowed=1`; keep both.
+- Check widescreen proportions and accented characters during longer play.
 
 ## Development
 `cd launcher && mvn package` (Java 17+). `launcher/build.ps1` produces the Windows executable.

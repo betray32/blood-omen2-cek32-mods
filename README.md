@@ -7,11 +7,26 @@ comfortably on modern hardware.
 
 | Feature | State |
 |---|---|
-| Launcher: resolution picker | Built and unit tested; not yet confirmed in game |
-| Launcher: game detection | Works with multiple Steam libraries, asks for `bo2.exe` otherwise |
-| 2560×1440 script | Writes the registry values; not yet confirmed in game |
-| Spanish text | Selectable in the launcher; not yet confirmed in game |
-| Undistorted 16:9 image | Not included, see [Known limitations](#known-limitations) |
+| Launcher from Steam | Confirmed working in game |
+| Spanish text | Confirmed working in game |
+| Screen flickering | Gone with Re-vamped in windowed mode, see [below](#fixing-screen-flickering) |
+| Game detection | Works with multiple Steam libraries, asks for `bo2.exe` otherwise |
+
+Confirmed on one PC: Windows 11, GeForce RTX 5070, several monitors, 2560×1440 primary display.
+
+## Fixing screen flickering
+
+Setting a valid video mode was not enough on the test PC. What worked:
+
+1. Download Re-vamped from [its author's page](https://classicrebirth.com/index.php/download/re-vamped-dll/)
+   (tested with v1.0.0). It is not included in this repository.
+2. Extract `d3d8.dll` next to `bo2.exe`.
+3. Switch the game to windowed mode. At your desktop resolution Re-vamped shows it as a borderless window:
+
+       reg add "HKCU\Software\Crystal Dynamics\Blood Omen 2" /v Windowed /t REG_DWORD /d 1 /f
+
+To undo, delete `d3d8.dll` and run the same command with `/d 0`.
+Re-vamped also adds adaptive widescreen and frame rate options.
 
 ## Features
 
@@ -81,8 +96,7 @@ Put `cover.jpg` or `cover.png` next to `BO2Launcher.exe`. No game artwork is sto
 
 ## Known limitations
 
-- The launcher sets the video mode but does not fix aspect ratio. For proper widescreen, evaluate
-  [Re-vamped](https://classicrebirth.com/index.php/download/re-vamped-dll/).
+- The launcher sets the video mode but does not fix aspect ratio or install Re-vamped.
 - Only the primary display is considered.
 - `ModeID` is written as the Direct3D 8 mode index. This is inferred, not documented.
 
