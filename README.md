@@ -18,6 +18,12 @@ Each mod has its own switch, and a tooltip that explains it. Switching a mod off
 game files. See [Credits](#credits), and [docs/mods.md](docs/mods.md) for the rules to join the pack and
 the other mods reviewed.
 
+### Subtitles
+
+With **Subtitles** on, start a new game: the first street, Umah and the two townspeople, has captions in
+the selected text language. Later scenes have none yet. The launcher also draws them a little higher
+than the game does, so the black bar of cutscenes does not cut through long lines.
+
 ## Features
 
 **Display**
@@ -31,12 +37,12 @@ the other mods reviewed.
 - Blocking style, music and effects volume, mouse inversion.
 
 **Convenience**
+- One **PLAY** button (or Enter). Close the window or press Escape to leave without playing. Nothing
+  sits in the bottom right corner, where Steam shows its overlay message.
 - Finds the game in any Steam library, or asks for `bo2.exe` and remembers it.
 - Backs up the original registry settings before the first change.
 - Can open the game's own setup dialog.
 - Shows the cover art from your local Steam library.
-
-![CEK32 Launcher set to window mode with English text](docs/launcher-window.png)
 
 ## Status
 
@@ -48,7 +54,8 @@ the other mods reviewed.
 | Window mode | Confirmed in game |
 | Skipping intro logos | Confirmed in game |
 | Subtitles (opening area) | Confirmed in game |
-| Faster blood drinking, mod list, game settings, raised caption height | Built and unit tested; not yet confirmed in game |
+| Mod switches | Confirmed in game |
+| Faster blood drinking, game settings, raised caption height | Built and unit tested; not yet confirmed in game |
 
 Confirmed on one PC: Windows 11, GeForce RTX 5070, several monitors, 2560×1440 primary display.
 The meaning of each settings number is inferred from the game's menus. Gamma and mouse sensitivity
@@ -132,12 +139,23 @@ It sets 2560×1440, 32-bit colour, 60 Hz.
 | Game video settings | `HKCU\Software\Crystal Dynamics\Blood Omen 2` |
 | Registry backup and preferences | `%LOCALAPPDATA%\BO2Launcher` |
 
+## Game files the launcher changes
+
+| Switch or setting | Change | Undone by |
+|---|---|---|
+| Re-vamped | Adds its files to the game folder | Switching it off |
+| Faster blood drinking | Values in `.big` files | Switching it off |
+| Subtitles | Patches `bo2.exe` (copy kept as `bo2.exe.original`), adds `DATA\texts`, moves the caption height in `DATA\Code.big` | Switching it off |
+| Skip intro logos | Three video names in `DATA\game.erg` | Switching it off |
+| Text language | Two names in `DATA\Code.big` | Choosing English |
+
+Steam's *Verify integrity of game files* also restores the original game files.
+
 ## Spanish text
 
 The Steam release already ships the Spanish translation inside `DATA/Code.big`, but always asks for
-English. The launcher swaps the names `english` and `spanish` in that file's symbol list (same length,
-nothing else changes). Choosing English swaps them back; Steam's *Verify integrity of game files* also
-restores it. No game data is stored in this repository.
+English. The launcher swaps the names `english` and `spanish` in that file's symbol list (same length).
+Choosing English swaps them back. No game data is stored in this repository.
 
 ## Custom cover
 
@@ -149,6 +167,7 @@ Steam library artwork; no other game artwork is stored in this repository.
 - Widescreen comes from Re-vamped; without it the image is stretched.
 - Subtitles cover 13 lines so far; about 1,400 spoken lines remain. They need the known `bo2.exe`
   (SHA-256 `4abee85a…9ade`, shared by the Steam and GOG releases); other versions are left untouched.
+- The game writes the speaker's name beside the last line of a caption, not the first.
 - Only the primary display is considered.
 - `ModeID` is written as the Direct3D 8 mode index. This is inferred, not documented.
 
@@ -163,6 +182,6 @@ See [SPECIFICATION.md](SPECIFICATION.md) for the project goals.
 
 The code and documentation are released under the [MIT License](LICENSE).
 
-The license does not cover Blood Omen 2, its artwork (including what appears in the screenshots) or
-Re-vamped (CC BY-NC-ND 4.0), the Retuner files (GPL-3.0) and the subtitle patch (MIT), see [Credits](#credits); those belong to their respective owners.
-This project is not affiliated with them.
+The license does not cover Blood Omen 2 or its artwork (including what appears in the screenshots),
+Re-vamped (CC BY-NC-ND 4.0), the Retuner files (GPL-3.0) or the subtitle patch (MIT). Those belong to their
+respective owners, see [Credits](#credits). This project is not affiliated with them.
