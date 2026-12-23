@@ -12,6 +12,7 @@ import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JSlider;
+import javax.swing.KeyStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -24,6 +25,7 @@ import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.RenderingHints;
+import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -320,41 +322,35 @@ public final class LauncherWindow {
         return card;
     }
 
+    /**
+     * One big play button under the middle column. Closing the window or pressing Escape leaves.
+     * Steam shows its overlay message in the bottom right corner, so nothing goes there.
+     */
     private JComponent footer() {
-        JButton play = Theme.button("PLAY", true);
+        JButton play = Theme.playButton("PLAY");
         play.setIcon(Theme.triangle(Theme.TEXT, true));
         play.setIconTextGap(12);
+        play.setPreferredSize(new Dimension(327, 50));
         play.addActionListener(e -> {
             choice = collect();
             dialog.dispose();
         });
-        JButton cancel = Theme.button("Exit", false);
-        cancel.addActionListener(e -> dialog.dispose());
         dialog.getRootPane().setDefaultButton(play);
+        dialog.getRootPane().registerKeyboardAction(e -> dialog.dispose(),
+                KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
 
         Theme.text(originalSetup, Theme.MUTED);
-        // Steam shows its overlay message in the bottom right corner, so nothing goes there.
-        JPanel left = side(originalSetup);
-        JPanel right = side(cancel);
-        JPanel footer = new JPanel(new BorderLayout(10, 0));
+        originalSetup.setBorder(BorderFactory.createEmptyBorder(0, 18, 0, 0));
+        originalSetup.setBorderPainted(true);
+        // The side widths are those around the middle card, so the button lines up with it.
+        originalSetup.setPreferredSize(new Dimension(370, 50));
+        JPanel footer = new JPanel(new BorderLayout());
         footer.setOpaque(false);
-        footer.setBorder(BorderFactory.createEmptyBorder(14, 24, 18, 24));
-        footer.add(left, BorderLayout.WEST);
+        footer.setBorder(BorderFactory.createEmptyBorder(12, 20, 16, 20));
+        footer.add(originalSetup, BorderLayout.WEST);
         footer.add(play, BorderLayout.CENTER);
-        footer.add(right, BorderLayout.EAST);
+        footer.add(Box.createHorizontalStrut(343), BorderLayout.EAST);
         return footer;
-    }
-
-    /** Both sides have the same width, which keeps the play button in the middle. */
-    private static JPanel side(JComponent content) {
-        JPanel side = new JPanel(new GridBagLayout());
-        side.setOpaque(false);
-        GridBagConstraints c = new GridBagConstraints();
-        c.weightx = 1;
-        c.anchor = GridBagConstraints.WEST;
-        side.add(content, c);
-        side.setPreferredSize(new Dimension(400, 45));
-        return side;
     }
 
     private static JComponent banner(Optional<BufferedImage> cover) {

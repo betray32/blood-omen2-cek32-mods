@@ -211,23 +211,27 @@ final class Theme {
         return pane;
     }
 
-    static JButton button(String text, boolean primary) {
+    static JButton playButton(String text) {
         JButton button = new JButton(text) {
             @Override
             protected void paintComponent(Graphics graphics) {
                 Graphics2D g = smooth(graphics);
                 boolean hover = getModel().isRollover();
-                g.setColor(primary ? (hover ? ACCENT_HOVER : ACCENT) : (hover ? FIELD.brighter() : FIELD));
-                g.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+                g.setColor(hover ? ACCENT_HOVER : ACCENT);
+                g.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
+                if (isFocusOwner()) {
+                    g.setColor(TEXT);
+                    g.drawRoundRect(3, 3, getWidth() - 7, getHeight() - 7, 10, 10);
+                }
                 g.dispose();
                 super.paintComponent(graphics);
             }
         };
-        button.setFont(BODY.deriveFont(Font.BOLD, primary ? 18f : 13f));
+        button.setFont(BODY.deriveFont(Font.BOLD, 18f));
         button.setForeground(TEXT);
         button.setContentAreaFilled(false);
         button.setFocusPainted(false);
-        button.setBorder(BorderFactory.createEmptyBorder(10, primary ? 48 : 20, 10, primary ? 48 : 20));
+        button.setBorder(BorderFactory.createEmptyBorder(10, 48, 10, 48));
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         return button;
     }
