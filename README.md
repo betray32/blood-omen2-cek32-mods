@@ -36,6 +36,15 @@ Re-vamped also adds adaptive widescreen and frame rate options.
   (for example 16-bit at 56 Hz) can make the screen flicker.
 - Backs up the original registry settings before the first change.
 - Switches the on-screen text between English and the official Spanish translation. Voices stay in English.
+- Display mode: borderless fullscreen (needs Re-vamped), window, or exclusive fullscreen, which
+  flickered on the test PC. Window mode uses a resolution smaller than the desktop. Not yet confirmed
+  from the launcher.
+- Changes the game settings from a two-panel window: frame limit (Re-vamped), texture filter, VSync,
+  anti-aliasing, motion blur, blocking style, music and effects volume, and mouse inversion.
+  The meaning of each registry number is inferred from the game's menus and not yet confirmed in game.
+  Gamma and mouse sensitivity stay in the in-game menu.
+- Skips the three logo videos at startup, by renaming the `LogoMovie` keys in `DATA/game.erg`
+  (reversible; story cutscenes are kept; not yet confirmed in game).
 - Can open the game's own setup dialog with its extended options.
 - Shows the cover art from your local Steam library.
 
@@ -97,6 +106,7 @@ Put `cover.jpg` or `cover.png` next to `BO2Launcher.exe`. No game artwork is sto
 ## Known limitations
 
 - The launcher sets the video mode but does not fix aspect ratio or install Re-vamped.
+- No subtitles. No subtitle system was found in the game files, and no mod that adds one.
 - Only the primary display is considered.
 - `ModeID` is written as the Direct3D 8 mode index. This is inferred, not documented.
 

@@ -5,6 +5,7 @@ import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.filechooser.FileNameExtensionFilter;
+import java.awt.GraphicsEnvironment;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
@@ -70,10 +71,21 @@ public final class Main {
             languages.add(new LauncherWindow.Language(TextLanguage.SPANISH, "Spanish"));
         }
 
+        boolean revamped = Files.isRegularFile(game.gameDir().resolve("d3d8.dll"));
+        IntroVideos intros = new IntroVideos(game.gameDir());
+        LauncherWindow.Toggle skipIntros = new LauncherWindow.Toggle(intros.isSupported(), intros.isSkipped());
+        java.awt.DisplayMode screen = GraphicsEnvironment.getLocalGraphicsEnvironment()
+                .getDefaultScreenDevice().getDisplayMode();
+        Resolution desktop = new Resolution(screen.getWidth(), screen.getHeight());
+
+        ScreenStyle style = ScreenStyle.current(video.isWindowed(), selected, desktop, revamped);
+
         AtomicReference<Optional<LauncherWindow.Choice>> answer = new AtomicReference<>();
-        SwingUtilities.invokeAndWait(() -> answer.set(new LauncherWindow(choices, selected, languages,
-                settings.getProperty("language", TextLanguage.ENGLISH),
-                CoverArt.load(launcherDir, steamDir)).ask()));
+        LauncherWindow.Setup setup = new LauncherWindow.Setup(choices, selected, desktop, style, revamped,
+                languages, settings.getProperty("language", TextLanguage.ENGLISH), skipIntros,
+                video.readOptions());
+        SwingUtilities.invokeAndWait(() -> answer.set(
+                new LauncherWindow(setup, CoverArt.load(launcherDir, steamDir)).ask()));
         if (answer.get().isEmpty()) {
             return;
         }
@@ -84,6 +96,11 @@ public final class Main {
         }
         video.backupOnce(stateDir.resolve("video-original.reg"));
         video.write(modes.get(choices.indexOf(choice.resolution())));
+        video.setWindowed(choice.style().windowed());
+        video.writeOptions(choice.options());
+        if (intros.isSupported()) {
+            intros.setSkipped(choice.skipIntros());
+        }
         if (choice.originalSetup()) {
             video.enableExtendedDialog();
         }

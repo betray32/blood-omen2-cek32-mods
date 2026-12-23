@@ -3,7 +3,9 @@ package dev.cek32.bo2launcher;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -39,6 +41,34 @@ public final class RegistryVideoSettings {
         writeDword(key, "ScreenHeight", mode.height());
         writeDword(key, "RefreshRate", mode.refreshRate());
         writeDword(key, "ScreenDepth", mode.format());
+    }
+
+    public boolean isWindowed() throws IOException {
+        return readDword(settingsKey(), "Windowed").orElse(0) == 1;
+    }
+
+    public void setWindowed(boolean windowed) throws IOException {
+        writeDword(settingsKey(), "Windowed", windowed ? 1 : 0);
+    }
+
+    /** The settings present in the registry; absent ones are left out. */
+    public Map<GameOption, Integer> readOptions() throws IOException {
+        String key = settingsKey();
+        Map<GameOption, Integer> values = new EnumMap<>(GameOption.class);
+        for (GameOption option : GameOption.values()) {
+            readDword(key, option.valueName()).ifPresent(v -> values.put(option, v));
+        }
+        return values;
+    }
+
+    public void writeOptions(Map<GameOption, Integer> values) throws IOException {
+        String key = settingsKey();
+        for (Map.Entry<GameOption, Integer> entry : values.entrySet()) {
+            writeDword(key, entry.getKey().valueName(), entry.getValue());
+        }
+        if (values.getOrDefault(GameOption.FILTER, 0) == 3) {
+            writeDword(key, "MaxAnisotropy", 16);
+        }
     }
 
     /** Shows the extra options of the original setup dialog (documented on PCGamingWiki). */

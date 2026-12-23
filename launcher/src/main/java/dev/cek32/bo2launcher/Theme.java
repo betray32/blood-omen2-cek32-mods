@@ -1,0 +1,211 @@
+package dev.cek32.bo2launcher;
+
+import javax.swing.BorderFactory;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.Icon;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JList;
+import javax.swing.JSlider;
+import javax.swing.plaf.basic.BasicComboBoxUI;
+import javax.swing.plaf.basic.BasicSliderUI;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
+
+/** Dark styling with a crimson accent for the standard Swing controls. */
+final class Theme {
+
+    static final Color BACKGROUND = new Color(14, 12, 16);
+    static final Color CARD = new Color(27, 24, 32);
+    static final Color FIELD = new Color(42, 38, 50);
+    static final Color TEXT = new Color(235, 230, 226);
+    static final Color MUTED = new Color(160, 152, 160);
+    static final Color ACCENT = new Color(176, 24, 36);
+    static final Color ACCENT_HOVER = new Color(208, 36, 48);
+    static final Font BODY = new Font("Segoe UI", Font.PLAIN, 13);
+
+    private Theme() {}
+
+    static <T> JComboBox<T> style(JComboBox<T> combo) {
+        combo.setUI(new BasicComboBoxUI() {
+            @Override
+            protected JButton createArrowButton() {
+                JButton arrow = new JButton(triangle(MUTED, false));
+                arrow.setBackground(FIELD);
+                arrow.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
+                arrow.setContentAreaFilled(false);
+                arrow.setFocusPainted(false);
+                return arrow;
+            }
+
+            @Override
+            public void paintCurrentValue(Graphics g, Rectangle bounds, boolean focus) {
+                // The default implementation brings back the light system colours.
+                Component value = comboBox.getRenderer()
+                        .getListCellRendererComponent(listBox, comboBox.getSelectedItem(), -1, false, false);
+                value.setFont(BODY);
+                currentValuePane.paintComponent(g, value, comboBox,
+                        bounds.x, bounds.y, bounds.width, bounds.height, true);
+            }
+
+            @Override
+            public void paintCurrentValueBackground(Graphics g, Rectangle bounds, boolean focus) {
+                g.setColor(FIELD);
+                g.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
+            }
+        });
+        combo.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                                                          boolean selected, boolean focus) {
+                super.getListCellRendererComponent(list, value, index, selected, focus);
+                setBackground(index >= 0 && selected ? ACCENT : FIELD);
+                setForeground(combo.isEnabled() ? TEXT : MUTED);
+                setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+                return this;
+            }
+        });
+        combo.setFont(BODY);
+        combo.setBackground(FIELD);
+        combo.setOpaque(true);
+        combo.setBorder(BorderFactory.createLineBorder(FIELD.brighter()));
+        return combo;
+    }
+
+    /** Turns a checkbox into an on/off switch. It stays a checkbox for keyboard and screen readers. */
+    static JCheckBox style(JCheckBox box) {
+        box.setFont(BODY);
+        box.setForeground(TEXT);
+        box.setOpaque(false);
+        box.setFocusPainted(false);
+        box.setIconTextGap(10);
+        box.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        box.setIcon(new Icon() {
+            @Override
+            public int getIconWidth() {
+                return 38;
+            }
+
+            @Override
+            public int getIconHeight() {
+                return 20;
+            }
+
+            @Override
+            public void paintIcon(Component c, Graphics graphics, int x, int y) {
+                Graphics2D g = smooth(graphics);
+                g.setColor(box.isSelected() ? ACCENT : FIELD.brighter());
+                g.fillRoundRect(x, y, 38, 20, 20, 20);
+                g.setColor(box.isEnabled() ? TEXT : MUTED);
+                g.fillOval(x + (box.isSelected() ? 20 : 2), y + 2, 16, 16);
+                if (box.isFocusOwner()) {
+                    g.setColor(TEXT);
+                    g.drawRoundRect(x, y, 37, 19, 20, 20);
+                }
+                g.dispose();
+            }
+        });
+        return box;
+    }
+
+    static JSlider style(JSlider slider) {
+        slider.setOpaque(false);
+        slider.setUI(new BasicSliderUI(slider) {
+            @Override
+            public void paintTrack(Graphics graphics) {
+                Graphics2D g = smooth(graphics);
+                int y = trackRect.y + trackRect.height / 2 - 3;
+                g.setColor(FIELD.brighter());
+                g.fillRoundRect(trackRect.x, y, trackRect.width, 6, 6, 6);
+                g.setColor(ACCENT);
+                g.fillRoundRect(trackRect.x, y, thumbRect.x + thumbRect.width / 2 - trackRect.x, 6, 6, 6);
+                g.dispose();
+            }
+
+            @Override
+            public void paintThumb(Graphics graphics) {
+                Graphics2D g = smooth(graphics);
+                g.setColor(TEXT);
+                g.fillOval(thumbRect.x, thumbRect.y + thumbRect.height / 2 - 7, 14, 14);
+                g.dispose();
+            }
+
+            @Override
+            protected java.awt.Dimension getThumbSize() {
+                return new java.awt.Dimension(14, 20);
+            }
+
+            @Override
+            public void paintFocus(Graphics g) {
+                // the thumb is visible enough
+            }
+        });
+        return slider;
+    }
+
+    static JButton button(String text, boolean primary) {
+        JButton button = new JButton(text) {
+            @Override
+            protected void paintComponent(Graphics graphics) {
+                Graphics2D g = smooth(graphics);
+                boolean hover = getModel().isRollover();
+                g.setColor(primary ? (hover ? ACCENT_HOVER : ACCENT) : (hover ? FIELD.brighter() : FIELD));
+                g.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+                g.dispose();
+                super.paintComponent(graphics);
+            }
+        };
+        button.setFont(BODY.deriveFont(Font.BOLD, primary ? 18f : 13f));
+        button.setForeground(TEXT);
+        button.setContentAreaFilled(false);
+        button.setFocusPainted(false);
+        button.setBorder(BorderFactory.createEmptyBorder(10, primary ? 48 : 20, 10, primary ? 48 : 20));
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return button;
+    }
+
+    /** A small triangle pointing right (play) or down (drop-down). Fonts may lack those symbols. */
+    static Icon triangle(Color color, boolean right) {
+        int size = right ? 14 : 8;
+        return new Icon() {
+            @Override
+            public int getIconWidth() {
+                return size;
+            }
+
+            @Override
+            public int getIconHeight() {
+                return size;
+            }
+
+            @Override
+            public void paintIcon(Component c, Graphics graphics, int x, int y) {
+                Graphics2D g = smooth(graphics);
+                g.setColor(color);
+                g.fillPolygon(right ? new int[] {x, x + size, x} : new int[] {x, x + size, x + size / 2},
+                        right ? new int[] {y, y + size / 2, y + size} : new int[] {y + 2, y + 2, y + size - 1}, 3);
+                g.dispose();
+            }
+        };
+    }
+
+    static <C extends JComponent> C text(C component, Color color) {
+        component.setFont(BODY);
+        component.setForeground(color);
+        return component;
+    }
+
+    private static Graphics2D smooth(Graphics graphics) {
+        Graphics2D g = (Graphics2D) graphics.create();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        return g;
+    }
+}

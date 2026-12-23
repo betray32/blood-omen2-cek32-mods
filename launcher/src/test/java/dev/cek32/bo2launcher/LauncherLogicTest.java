@@ -86,6 +86,19 @@ class LauncherLogicTest {
     }
 
     @Test
+    void writesOptionsAndRaisesAnisotropyWhenChosen() throws IOException {
+        List<List<String>> calls = new ArrayList<>();
+        CommandRunner fake = command -> {
+            calls.add(command);
+            return new CommandRunner.Result(0, "");
+        };
+        new RegistryVideoSettings(fake, "HKCU\\Test")
+                .writeOptions(java.util.Map.of(GameOption.FILTER, 3));
+        assertTrue(calls.contains(
+                List.of("reg", "add", "HKCU\\Test", "/v", "MaxAnisotropy", "/t", "REG_DWORD", "/d", "16", "/f")));
+    }
+
+    @Test
     void keepsSteamArgumentsAndAddsSetup() throws IOException {
         GameCommand game = GameCommand.from(new String[] {"bo2.exe", "-x"}, Optional.empty());
         assertEquals(List.of("bo2.exe", "-x", "-setup"), game.withSetup(true));
