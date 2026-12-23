@@ -8,6 +8,10 @@ public enum GameMod {
             "Replaces the game's old graphics layer (d3d8.dll) with a modern one. "
                     + "Without it, borderless fullscreen and the frame limit are not available. "
                     + "Free, non-commercial use only."),
+    RETUNER("Faster blood drinking", "suloku (BO2 Retuner)",
+            "Drinking takes 1-2 seconds and Kain rarely stops to wipe his mouth.",
+            "The Faster Sucking preset of Blood Omen 2 Retuner. It also fixes the lore overflow bug, "
+                    + "which can kill Kain at the maximum level. Lore, health and damage stay the same."),
     SUBTITLES("Subtitles (preview)", "Grupa Polonizacyjna Nosgothica",
             "Shows captions for spoken lines. Only the opening scene has text so far.",
             "Switches on the caption system hidden in the PC game. Captions follow the text language. "

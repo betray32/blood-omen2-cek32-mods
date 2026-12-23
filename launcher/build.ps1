@@ -20,3 +20,6 @@ Copy-Item ..\third_party\revamped\* dist\BO2Launcher\revamped\
 # Caption texts, and the subtitle patch by Grupa Polonizacyjna Nosgothica (MIT) with its license.
 Copy-Item -Recurse ..\subtitles dist\BO2Launcher\subtitles
 Copy-Item ..\third_party\blood-omen-2-pl\* dist\BO2Launcher\subtitles\
+
+# "Faster Sucking" preset of Blood Omen 2 Retuner by suloku (GPL-3.0) with its license and source.
+Copy-Item -Recurse ..\third_party\retuner dist\BO2Launcher\retuner

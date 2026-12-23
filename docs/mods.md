@@ -14,6 +14,7 @@ Figures and permissions were read on 2026-12-23. Check them again before acting 
 | Mod | Author | Status |
 |---|---|---|
 | [Re-vamped](https://classicrebirth.com/index.php/blood-omen-2-re-vamped/) | Classic REbirth | Confirmed in game. CC BY-NC-ND 4.0, included unmodified |
+| [Blood Omen 2 Retuner](https://github.com/suloku/BO2_patcher), "Faster Sucking" preset | suloku | Added at the project owner's request; little public feedback. Applied and reverted on a copy of the game files, not yet confirmed in game. GPL-3.0 |
 | [Subtitle patch](https://github.com/Grupa-Polonizacyjna-Nosgothica/blood-omen-2-pl) | Grupa Polonizacyjna Nosgothica | Preview at the project owner's request: 13 lines, off by default, not yet confirmed in game. MIT |
 | Skip intro logos | CEK32 | Not yet confirmed in game |
 
@@ -26,7 +27,6 @@ Figures and permissions were read on 2026-12-23. Check them again before acting 
 | [Antimicrox profile](https://www.nexusmods.com/legacyofkainbloodomen2/mods/2) by Bloodborne777 | Xbox and PlayStation controllers through AntiMicroX | 3 / 347 | Re-uploading is not allowed; needs another program |
 | [Dexter.bo2.controller](https://www.nexusmods.com/legacyofkainbloodomen2/mods/5) by dexter12356 | DualSense support with the PS2 layout | 0 / 17 | Little feedback; needs the author's permission |
 | [Blood Omen 2 Enhanced](https://www.nexusmods.com/legacyofkainbloodomen2/mods/6) by pyrociterwatz | Cutscene skip, autosave, new sound engine, crash fixes | 0 / 2 | Too new, no feedback. See below |
-| [Blood Omen 2 Retuner](https://github.com/suloku/BO2_patcher) by suloku | Lore bug fix, faster blood drinking, optional rebalance | Not on Nexus | GPL-3.0, so it could ship as a separate program. Feedback and compatibility not checked |
 | [Creature of the Night](https://sfx.thelazy.net/games/preset/12642/) by Gemini | ReShade preset made for Re-vamped | Not on Nexus | No license stated |
 
 ### Blood Omen 2 Enhanced

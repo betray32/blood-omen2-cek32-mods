@@ -80,6 +80,8 @@ public final class Main {
         Subtitles subtitles = new Subtitles(launcherDir, game.gameDir());
         LauncherWindow.Toggle showSubtitles =
                 new LauncherWindow.Toggle(subtitles.isSupported(), subtitles.isEnabled());
+        Retuner retuner = new Retuner(launcherDir, game.gameDir());
+        LauncherWindow.Toggle fasterBlood = new LauncherWindow.Toggle(retuner.isSupported(), retuner.isEnabled());
         IntroVideos intros = new IntroVideos(game.gameDir());
         LauncherWindow.Toggle skipIntros = new LauncherWindow.Toggle(intros.isSupported(), intros.isSkipped());
         java.awt.DisplayMode screen = GraphicsEnvironment.getLocalGraphicsEnvironment()
@@ -91,7 +93,8 @@ public final class Main {
         AtomicReference<Optional<LauncherWindow.Choice>> answer = new AtomicReference<>();
         LauncherWindow.Setup setup = new LauncherWindow.Setup(choices, selected, desktop, style,
                 languages, settings.getProperty("language", TextLanguage.ENGLISH),
-                Map.of(GameMod.REVAMPED, revamped, GameMod.SUBTITLES, showSubtitles, GameMod.SKIP_INTROS, skipIntros),
+                Map.of(GameMod.REVAMPED, revamped, GameMod.RETUNER, fasterBlood,
+                        GameMod.SUBTITLES, showSubtitles, GameMod.SKIP_INTROS, skipIntros),
                 video.readOptions());
         SwingUtilities.invokeAndWait(() -> answer.set(
                 new LauncherWindow(setup, CoverArt.load(launcherDir, steamDir)).ask()));
@@ -109,6 +112,9 @@ public final class Main {
             } else {
                 subtitles.disable();
             }
+        }
+        if (fasterBlood.available()) {
+            retuner.setEnabled(choice.mods().contains(GameMod.RETUNER));
         }
         video.backupOnce(stateDir.resolve("video-original.reg"));
         video.write(modes.get(choices.indexOf(choice.resolution())));

@@ -10,6 +10,7 @@ borderless fullscreen, the built-in Spanish text, the game settings and a switch
 | Mod | Author | What it does | State |
 |---|---|---|---|
 | Re-vamped | Classic REbirth | Stops the flickering; adds borderless, widescreen and a frame limit | Confirmed in game |
+| Faster blood drinking | suloku (BO2 Retuner) | Drinking takes 1-2 seconds, Kain rarely wipes his mouth, fixes the lore overflow bug | Tested on a copy of the game files; not yet confirmed in game |
 | Subtitles | Grupa Polonizacyjna Nosgothica | Switches on the game's hidden caption system | **Preview:** only 13 lines of the opening area have text |
 | Skip intro logos | CEK32 | Skips the three logo videos; story cutscenes are kept | Not yet confirmed in game |
 
@@ -44,7 +45,7 @@ the other mods reviewed.
 | Launching from Steam | Confirmed in game |
 | Spanish text | Confirmed in game |
 | Flickering fix | Confirmed with Re-vamped in windowed mode |
-| Subtitles, mod list, window mode, game settings, skipping logos | Built and unit tested; not yet confirmed in game |
+| Faster blood drinking, subtitles, mod list, window mode, game settings, skipping logos | Built and unit tested; not yet confirmed in game |
 
 Confirmed on one PC: Windows 11, GeForce RTX 5070, several monitors, 2560×1440 primary display.
 The meaning of each settings number is inferred from the game's menus. Gamma and mouse sensitivity
@@ -96,6 +97,12 @@ patch that switches it on. The PC game has the captions code but no text, so eve
 written. The launcher applies their patch, included unmodified in
 [`third_party/blood-omen-2-pl`](third_party/blood-omen-2-pl/NOTICE.md). The English text of the opening
 scene is also theirs.
+
+**[Blood Omen 2 Retuner](https://github.com/suloku/BO2_patcher)** by **suloku** (GPL-3.0) is the source of
+faster blood drinking, which is its "Faster Sucking" preset. The launcher applies the same values from a
+small list generated for the retail PC game; the Retuner program is not included. The list and the script
+that generates it are under the GPL-3.0, in [`third_party/retuner`](third_party/retuner/NOTICE.md).
+For the other presets, use the original program.
 
 This project is not affiliated with or endorsed by any of these authors.
 
@@ -154,5 +161,5 @@ See [SPECIFICATION.md](SPECIFICATION.md) for the project goals.
 The code and documentation are released under the [MIT License](LICENSE).
 
 The license does not cover Blood Omen 2, its artwork (including what appears in the screenshots) or
-Re-vamped (CC BY-NC-ND 4.0) and the subtitle patch (MIT), see [Credits](#credits); those belong to their respective owners.
+Re-vamped (CC BY-NC-ND 4.0), the Retuner files (GPL-3.0) and the subtitle patch (MIT), see [Credits](#credits); those belong to their respective owners.
 This project is not affiliated with them.

@@ -190,7 +190,7 @@ public final class LauncherWindow {
             list.add(modRow(mod, box));
         }
         countMods();
-        return Theme.scroll(list, new Dimension(318, 280));
+        return Theme.scroll(list, new Dimension(318, 372));
     }
 
     private void countMods() {
@@ -378,7 +378,7 @@ public final class LauncherWindow {
                 g.dispose();
             }
         };
-        banner.setPreferredSize(new Dimension(1080, 270));
+        banner.setPreferredSize(new Dimension(1080, 230));
         return banner;
     }
 }
