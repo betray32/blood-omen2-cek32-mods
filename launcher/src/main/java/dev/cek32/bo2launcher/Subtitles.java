@@ -85,13 +85,19 @@ public final class Subtitles {
             Files.write(texts.resolve(file.getFileName()), encode(Files.readString(file)));
         }
         setHeight(RAISED_HEIGHT);
-        if (isEnabled()) {
-            return;
-        }
-        Files.copy(exe, backup, StandardCopyOption.REPLACE_EXISTING);
-        byte[] data = Files.readAllBytes(exe);
+        // Always built from the untouched game, so an older patch of the launcher is brought up to date.
+        byte[] current = Files.readAllBytes(exe);
+        boolean untouched = isOriginal(exe);
+        byte[] data = untouched ? current.clone() : Files.readAllBytes(backup);
         for (Range range : ranges()) {
             System.arraycopy(range.bytes(), 0, data, range.offset(), range.bytes().length);
+        }
+        data = CaptionSize.apply(data);
+        if (Arrays.equals(data, current)) {
+            return;
+        }
+        if (untouched) {
+            Files.copy(exe, backup, StandardCopyOption.REPLACE_EXISTING);
         }
         replaceExe(data);
     }

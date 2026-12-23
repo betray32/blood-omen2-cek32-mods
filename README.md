@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/launcher-borderless.png" alt="CEK32 Launcher with its mods, display and game settings" width="820">
+  <img src="docs/launcher-borderless.png" alt="CEK32 Launcher with its Mods, Display and Game tabs" width="820">
 </p>
 
 ## Mods
@@ -22,9 +22,14 @@
 | Skip intro logos | CEK32 | Goes straight past the company logos | ✅ |
 | Faster blood drinking | suloku | Drinking takes 1-2 seconds, Kain rarely wipes his mouth | Not yet |
 
-The launcher also sets the display mode, resolution, frame limit, texture filter, VSync, anti-aliasing,
-motion blur, text language (English or the official Spanish), subtitle language, blocking style, volume and
-mouse inversion. Voices stay in English. The launcher itself speaks English, Spanish and Portuguese.
+The launcher has three tabs:
+
+- **Mods**: one switch per mod. The subtitles tile also picks their language, English or Spanish.
+- **Display**: mode, resolution, frame limit, texture filter, VSync, anti-aliasing and motion blur.
+- **Game**: text language (English or the official Spanish), blocking style, volume, mouse inversion, the
+  game's own setup window and the game folder.
+
+Voices stay in English. The launcher itself speaks English, Spanish and Portuguese.
 
 ## Install
 
@@ -52,11 +57,11 @@ The repository only carries 13 lines, because the script belongs to the game's o
 for more areas from your own copy, with Python and an NVIDIA card:
 
     pip install faster-whisper "av<17" nvidia-cublas-cu12 nvidia-cudnn-cu12
-    python tools\subtitles\extract.py "<game>\DATA" work sl
+    python tools\subtitles\extract.py "<game>\DATA" work sl sd
     python tools\subtitles\transcribe.py work
     python tools\subtitles\make_cnv.py work .
 
-`sl` is the Slums. `transcribe.py` expects the faster-whisper `large-v3` model in `work\models\large-v3`,
+`sl` is the Slums and `sd` the Smuggler's Den. `transcribe.py` expects the faster-whisper `large-v3` model in `work\models\large-v3`,
 and `make_cnv.py` needs your translation in `work\es.txt` (one `key|text` per line). The result goes to
 `subtitles\local`, which is never committed; build the launcher again to install it.
 
@@ -74,7 +79,7 @@ Steam's *Verify integrity of game files* also restores the original game files.
 | Option | Change |
 |---|---|
 | Re-vamped | Adds its files to the game folder |
-| Subtitles | Patches `bo2.exe` (keeps `bo2.exe.original`), adds `DATA\texts`, moves the captions in `DATA\Code.big` |
+| Subtitles | Patches `bo2.exe` (keeps `bo2.exe.original`), adds `DATA\texts`, moves the captions in `DATA\Code.big`; captions are drawn at 85% size |
 | Faster blood drinking | Values in the game's `.big` files |
 | Skip intro logos | Three video names in `DATA\game.erg` |
 | Spanish text | Two names in `DATA\Code.big` |

@@ -14,9 +14,9 @@ from pathlib import Path
 
 LABELS = {
     "en": {"kain": "kain", "umah": "umah", "ffn": "woman", "ffw": "woman", "mfn": "man", "mfw": "man",
-           "mcn": "thug", "msn": "sarafan", "lord": "sarafan lord"},
+           "mcn": "thug", "fcn": "thug", "msh": "marshal", "msn": "sarafan", "lord": "sarafan lord"},
     "es": {"kain": "kain", "umah": "umah", "ffn": "mujer", "ffw": "mujer", "mfn": "hombre", "mfw": "hombre",
-           "mcn": "matón", "msn": "sarafan", "lord": "señor sarafan"},
+           "mcn": "matón", "fcn": "matona", "msh": "alguacil", "msn": "sarafan", "lord": "señor sarafan"},
 }
 
 

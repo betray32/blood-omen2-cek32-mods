@@ -38,3 +38,14 @@ Points to settle first:
 - Nexus reports "Some suspicious files". The author attributes this to false positives; not verified here.
 - Its setup replaces `bo2.exe` and changes `Code.big`, and only accepts the original files. The subtitle
   patch and the Spanish text change the same two files, so they need to be adapted to work together.
+
+## Planned: Xbox button prompts
+
+Hints such as "press action to pull the lever" could show the button of an Xbox controller instead. Found so far:
+
+- The PC game has gamepad support (DirectInput).
+- The hints are plain text inside the level archives.
+- The game font has cells for button icons, drawn as PlayStation buttons (codes 0xc8-0xd3).
+
+Still needed: which physical button the game gives each action (test with a controller), Xbox art for those
+cells, and a reversible patch of the hint texts.
