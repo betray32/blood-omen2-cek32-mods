@@ -86,6 +86,19 @@ class LauncherLogicTest {
     }
 
     @Test
+    void scansForEveryCopyWithTheLaunchedOneFirst(@TempDir Path temp) throws IOException {
+        Path gog = temp.resolve("GOG Games/Blood Omen 2/bo2.exe");
+        Path launched = temp.resolve("elsewhere/bo2.exe");
+        for (Path exe : List.of(gog, launched)) {
+            Files.createDirectories(exe.getParent());
+            Files.createFile(exe);
+        }
+        assertEquals(List.of(launched, gog),
+                GameScanner.scan(Optional.of(launched), Optional.empty(), List.of(temp)));
+        assertEquals(List.of(gog), GameScanner.scan(Optional.empty(), Optional.empty(), List.of(temp)));
+    }
+
+    @Test
     void everyLanguageHasTheSameTexts() {
         for (String language : Strings.LANGUAGES) {
             assertEquals(Strings.load("en").keySet(), Strings.load(language).keySet(), language);

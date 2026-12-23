@@ -25,6 +25,11 @@ public final class SteamInstall {
     }
 
     public static Optional<Path> findGame(Path steamDir) throws IOException {
+        return findGames(steamDir).stream().findFirst();
+    }
+
+    /** The game in every Steam library that has it. */
+    static List<Path> findGames(Path steamDir) throws IOException {
         List<Path> libraries = new ArrayList<>(List.of(steamDir));
         Path index = steamDir.resolve("steamapps/libraryfolders.vdf");
         if (Files.isRegularFile(index)) {
@@ -34,6 +39,6 @@ public final class SteamInstall {
                 libraries.add(Path.of(matcher.group(1).replace("\\\\", "\\")));
             }
         }
-        return libraries.stream().map(l -> l.resolve(GAME)).filter(Files::isRegularFile).findFirst();
+        return libraries.stream().map(l -> l.resolve(GAME)).filter(Files::isRegularFile).toList();
     }
 }

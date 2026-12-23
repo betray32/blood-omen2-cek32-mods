@@ -39,8 +39,9 @@ You need Windows 10 or 11 and Blood Omen 2 from Steam, run at least once. Buildi
 
        "C:\Games\BO2Launcher\BO2Launcher.exe" %command%
 
-4. Press **Play** in Steam. The first time, the launcher asks you to confirm the game folder; **Change…**
-   picks another one later. Choose your options and press **PLAY**. Escape or the close button cancels.
+4. Press **Play** in Steam. The first time, the launcher looks for the game and recommends a folder to
+   confirm; **Change…** picks another one later. Choose your options and press **PLAY**.
+   Escape or the close button cancels.
 
 Subtitles show from the start of a new game. For your own header art, put `cover.jpg` or `cover.png` next to
 `BO2Launcher.exe`.

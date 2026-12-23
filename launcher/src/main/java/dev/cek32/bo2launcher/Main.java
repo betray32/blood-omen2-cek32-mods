@@ -1,15 +1,15 @@
 package dev.cek32.bo2launcher;
 
-import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
-import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.GraphicsEnvironment;
 import java.io.IOException;
 import java.io.Reader;
+import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -43,7 +43,9 @@ public final class Main {
         // Steam's launch options name the game; otherwise look for it in the Steam libraries.
         Optional<Path> found = args.length > 0 ? Optional.of(Path.of(args[0]).toAbsolutePath())
                 : steamDir.isPresent() ? SteamInstall.findGame(steamDir.get()) : Optional.empty();
-        Optional<Path> chosen = GameLocator.locate(settings.getProperty("game"), found, Main::askForGame);
+        // Asked once: the player confirms one of the copies found, and it is remembered.
+        Optional<Path> chosen = GameLocator.locate(settings.getProperty("game"), found,
+                game -> askForGame(game, steamDir));
         while (chosen.isPresent()) {
             settings.setProperty("game", chosen.get().toString());
             save(settings, settingsFile);
@@ -51,7 +53,7 @@ public final class Main {
             if (!play(game, runner, settings, settingsFile, steamDir)) {
                 return;
             }
-            Optional<Path> other = chooseGame();
+            Optional<Path> other = FolderDialog.browse();
             if (other.isPresent() && !GameLocator.isGame(other.get())) {
                 throw new IOException("That is not bo2.exe:\n" + other.get());
             }
@@ -153,30 +155,13 @@ public final class Main {
         return false;
     }
 
-    /** First run only: confirm the game that was found, or choose it. */
-    private static Optional<Path> askForGame(Optional<Path> found) {
-        if (found.isPresent() && GameLocator.isGame(found.get())) {
-            Object[] options = {Strings.get("folder.use"), Strings.get("folder.other")};
-            int answer = JOptionPane.showOptionDialog(null,
-                    Strings.get("folder.confirm", found.get().getParent()), "CEK32 Launcher",
-                    JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
-            if (answer == 0) {
-                return found;
-            }
-            return answer == 1 ? chooseGame() : Optional.empty();
+    private static Optional<Path> askForGame(Optional<Path> found, Optional<Path> steamDir) {
+        try {
+            return new FolderDialog(GameScanner.scan(found, steamDir,
+                    FileSystems.getDefault().getRootDirectories())).ask();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
-        JOptionPane.showMessageDialog(null, Strings.get("folder.missing"),
-                "CEK32 Launcher", JOptionPane.INFORMATION_MESSAGE);
-        return chooseGame();
-    }
-
-    private static Optional<Path> chooseGame() {
-        JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle(Strings.get("folder.choose"));
-        chooser.setFileFilter(new FileNameExtensionFilter("Blood Omen 2 (bo2.exe)", "exe"));
-        return chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION
-                ? Optional.of(chooser.getSelectedFile().toPath())
-                : Optional.empty();
     }
 
     private static Path launcherDir() {
