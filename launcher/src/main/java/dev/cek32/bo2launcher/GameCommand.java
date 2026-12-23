@@ -1,21 +1,19 @@
 package dev.cek32.bo2launcher;
 
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
 
-/** The command Steam hands us through %command%, or the installed game if opened by hand. */
+/** What to start: the chosen game, with any extra arguments Steam handed us through %command%. */
 public record GameCommand(List<String> command) {
 
-    public static GameCommand from(String[] args, Optional<Path> installedGame) throws IOException {
-        if (args.length > 0) {
-            return new GameCommand(List.of(args));
+    public static GameCommand from(String[] args, Path game) {
+        List<String> command = new ArrayList<>(List.of(game.toString()));
+        if (args.length > 1) {
+            command.addAll(Arrays.asList(args).subList(1, args.length));
         }
-        Path exe = installedGame.orElseThrow(() -> new IOException(
-                "Blood Omen 2 was not found in any Steam library."));
-        return new GameCommand(List.of(exe.toString()));
+        return new GameCommand(command);
     }
 
     public Path executable() {

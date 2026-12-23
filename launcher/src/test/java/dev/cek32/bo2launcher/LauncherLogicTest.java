@@ -74,15 +74,22 @@ class LauncherLogicTest {
     }
 
     @Test
-    void asksThePlayerOnlyWhenTheGameCannotBeFound(@TempDir Path temp) throws IOException {
+    void asksThePlayerOnlyUntilTheGameIsRemembered(@TempDir Path temp) throws IOException {
         Path exe = Files.createFile(temp.resolve("bo2.exe"));
-        assertEquals(exe, GameLocator.locate(null, Optional.of(exe), () -> fail("asked")).orElseThrow());
-        assertEquals(exe, GameLocator.locate(exe.toString(), Optional.empty(), () -> fail("asked")).orElseThrow());
-        assertEquals(exe, GameLocator.locate("gone", Optional.empty(), () -> Optional.of(exe)).orElseThrow());
-        assertTrue(GameLocator.locate(null, Optional.empty(), Optional::empty).isEmpty());
+        assertEquals(exe, GameLocator.locate(exe.toString(), Optional.empty(), found -> fail("asked")).orElseThrow());
+        assertEquals(exe, GameLocator.locate(null, Optional.of(exe), found -> found).orElseThrow());
+        assertEquals(exe, GameLocator.locate("gone", Optional.empty(), found -> Optional.of(exe)).orElseThrow());
+        assertTrue(GameLocator.locate(null, Optional.empty(), found -> found).isEmpty());
         Path other = Files.createFile(temp.resolve("other.exe"));
         assertThrows(IOException.class,
-                () -> GameLocator.locate(null, Optional.empty(), () -> Optional.of(other)));
+                () -> GameLocator.locate(null, Optional.empty(), found -> Optional.of(other)));
+    }
+
+    @Test
+    void everyLanguageHasTheSameTexts() {
+        for (String language : Strings.LANGUAGES) {
+            assertEquals(Strings.load("en").keySet(), Strings.load(language).keySet(), language);
+        }
     }
 
     @Test
@@ -100,7 +107,7 @@ class LauncherLogicTest {
 
     @Test
     void keepsSteamArgumentsAndAddsSetup() throws IOException {
-        GameCommand game = GameCommand.from(new String[] {"bo2.exe", "-x"}, Optional.empty());
+        GameCommand game = GameCommand.from(new String[] {"old.exe", "-x"}, Path.of("bo2.exe"));
         assertEquals(List.of("bo2.exe", "-x", "-setup"), game.withSetup(true));
     }
 }

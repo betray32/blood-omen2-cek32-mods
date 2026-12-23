@@ -18,13 +18,13 @@
 | Mod | Author | What it does | Tested in game |
 |---|---|---|---|
 | Re-vamped | Classic REbirth | Stops the flickering; borderless, widescreen, frame limit | ✅ |
-| Subtitles *(preview)* | Grupa Polonizacyjna Nosgothica | Captions for the opening street, 13 lines so far | ✅ |
+| Subtitles *(preview)* | Grupa Polonizacyjna Nosgothica | Captions: 13 lines included, more can be [made from your copy](#more-subtitles) | ✅ |
 | Skip intro logos | CEK32 | Goes straight past the company logos | ✅ |
 | Faster blood drinking | suloku | Drinking takes 1-2 seconds, Kain rarely wipes his mouth | Not yet |
 
 The launcher also sets the display mode, resolution, frame limit, texture filter, VSync, anti-aliasing,
-motion blur, text language (English or the official Spanish), blocking style, volume and mouse inversion.
-Voices stay in English.
+motion blur, text language (English or the official Spanish), subtitle language, blocking style, volume and
+mouse inversion. Voices stay in English. The launcher itself speaks English, Spanish and Portuguese.
 
 ## Install
 
@@ -39,10 +39,25 @@ You need Windows 10 or 11 and Blood Omen 2 from Steam, run at least once. Buildi
 
        "C:\Games\BO2Launcher\BO2Launcher.exe" %command%
 
-4. Press **Play** in Steam, choose your options and press **PLAY**. Escape or the close button cancels.
+4. Press **Play** in Steam. The first time, the launcher asks you to confirm the game folder; **Change…**
+   picks another one later. Choose your options and press **PLAY**. Escape or the close button cancels.
 
 Subtitles show from the start of a new game. For your own header art, put `cover.jpg` or `cover.png` next to
 `BO2Launcher.exe`.
+
+## More subtitles
+
+The repository only carries 13 lines, because the script belongs to the game's owners. You can make captions
+for more areas from your own copy, with Python and an NVIDIA card:
+
+    pip install faster-whisper "av<17" nvidia-cublas-cu12 nvidia-cudnn-cu12
+    python tools\subtitles\extract.py "<game>\DATA" work sl
+    python tools\subtitles\transcribe.py work
+    python tools\subtitles\make_cnv.py work .
+
+`sl` is the Slums. `transcribe.py` expects the faster-whisper `large-v3` model in `work\models\large-v3`,
+and `make_cnv.py` needs your translation in `work\es.txt` (one `key|text` per line). The result goes to
+`subtitles\local`, which is never committed; build the launcher again to install it.
 
 ## Uninstall
 
@@ -68,8 +83,8 @@ Steam's *Verify integrity of game files* also restores the original game files.
 
 - Tested on one PC: Windows 11, GeForce RTX 5070, several monitors. Only the primary display is used.
 - Without Re-vamped the image is stretched on widescreen, and exclusive fullscreen flickered on the test PC.
-- Subtitles only accept the known `bo2.exe` (SHA-256 `4abee85a…9ade`, Steam and GOG). About 1,400 spoken
-  lines still have no text.
+- Subtitles only accept the known `bo2.exe` (SHA-256 `4abee85a…9ade`, Steam and GOG). The game has about
+  1,400 spoken lines.
 - The raised caption position is not yet confirmed in game, and the game writes the speaker's name beside
   the last line.
 

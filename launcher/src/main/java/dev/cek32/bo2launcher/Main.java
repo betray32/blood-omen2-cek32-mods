@@ -37,26 +37,32 @@ public final class Main {
         Path stateDir = stateDir();
         Path settingsFile = stateDir.resolve("launcher.properties");
         Properties settings = load(settingsFile);
+        Strings.use(settings.getProperty("ui", Strings.systemLanguage()));
 
         Optional<Path> steamDir = SteamInstall.steamDir(runner);
-        Optional<Path> installed = Optional.empty();
-        if (args.length == 0) {
-            Optional<Path> detected = steamDir.isPresent()
-                    ? SteamInstall.findGame(steamDir.get())
-                    : Optional.empty();
-            installed = GameLocator.locate(settings.getProperty("game"), detected, Main::askForGame);
-            if (installed.isEmpty()) {
+        // Steam's launch options name the game; otherwise look for it in the Steam libraries.
+        Optional<Path> found = args.length > 0 ? Optional.of(Path.of(args[0]).toAbsolutePath())
+                : steamDir.isPresent() ? SteamInstall.findGame(steamDir.get()) : Optional.empty();
+        Optional<Path> chosen = GameLocator.locate(settings.getProperty("game"), found, Main::askForGame);
+        while (chosen.isPresent()) {
+            settings.setProperty("game", chosen.get().toString());
+            save(settings, settingsFile);
+            GameCommand game = GameCommand.from(args, chosen.get());
+            if (!play(game, runner, settings, settingsFile, steamDir)) {
                 return;
             }
-            settings.setProperty("game", installed.get().toString());
-            save(settings, settingsFile);
+            Optional<Path> other = chooseGame();
+            if (other.isPresent() && !GameLocator.isGame(other.get())) {
+                throw new IOException("That is not bo2.exe:\n" + other.get());
+            }
+            chosen = other.isPresent() ? other : chosen;
         }
-        GameCommand game = GameCommand.from(args, installed);
-        if (!Files.isRegularFile(game.executable())) {
-            throw new IOException("Game not found at:\n" + game.executable()
-                    + "\n\nCheck the Steam launch options.");
-        }
+    }
 
+    /** Shows the window and starts the game. Returns true if the player asked for another folder. */
+    private static boolean play(GameCommand game, CommandRunner runner, Properties settings,
+                                Path settingsFile, Optional<Path> steamDir) throws Exception {
+        Path stateDir = settingsFile.getParent();
         Path launcherDir = launcherDir();
         RegistryVideoSettings video = new RegistryVideoSettings(runner);
         TextLanguage language = new TextLanguage(game.gameDir());
@@ -66,10 +72,10 @@ public final class Main {
                 .filter(r -> settings.containsKey("language"))
                 .orElse(choices.contains(Resolution.QHD) ? Resolution.QHD : choices.get(0));
 
-        List<LauncherWindow.Language> languages = new ArrayList<>();
-        languages.add(new LauncherWindow.Language(TextLanguage.ENGLISH, "English (original)"));
+        List<String> languages = new ArrayList<>();
+        languages.add(TextLanguage.ENGLISH);
         if (language.isSupported()) {
-            languages.add(new LauncherWindow.Language(TextLanguage.SPANISH, "Spanish"));
+            languages.add(TextLanguage.SPANISH);
         }
 
         Revamped patch = new Revamped(launcherDir, game.gameDir());
@@ -89,26 +95,33 @@ public final class Main {
         Resolution desktop = new Resolution(screen.getWidth(), screen.getHeight());
 
         ScreenStyle style = ScreenStyle.current(video.isWindowed(), selected, desktop, useRevamped);
+        String textLanguage = settings.getProperty("language", TextLanguage.ENGLISH);
 
         AtomicReference<Optional<LauncherWindow.Choice>> answer = new AtomicReference<>();
         LauncherWindow.Setup setup = new LauncherWindow.Setup(choices, selected, desktop, style,
-                languages, settings.getProperty("language", TextLanguage.ENGLISH),
+                languages, textLanguage, settings.getProperty("subtitles", textLanguage),
                 Map.of(GameMod.REVAMPED, revamped, GameMod.RETUNER, fasterBlood,
                         GameMod.SUBTITLES, showSubtitles, GameMod.SKIP_INTROS, skipIntros),
-                video.readOptions());
+                video.readOptions(), false, game.gameDir().toString());
         SwingUtilities.invokeAndWait(() -> answer.set(
                 new LauncherWindow(setup, CoverArt.load(launcherDir, steamDir)).ask()));
+        // The launcher's language is kept even if the player leaves without playing.
+        settings.setProperty("ui", Strings.language());
+        save(settings, settingsFile);
         if (answer.get().isEmpty()) {
-            return;
+            return false;
         }
         LauncherWindow.Choice choice = answer.get().get();
+        if (choice.changeFolder()) {
+            return true;
+        }
 
         if (language.isSupported()) {
             language.apply(choice.language());
         }
         if (showSubtitles.available()) {
             if (choice.mods().contains(GameMod.SUBTITLES)) {
-                subtitles.enable(choice.language());
+                subtitles.enable(choice.subtitles());
             } else {
                 subtitles.disable();
             }
@@ -128,6 +141,7 @@ public final class Main {
             video.enableExtendedDialog();
         }
         settings.setProperty("language", choice.language());
+        settings.setProperty("subtitles", choice.subtitles());
         save(settings, settingsFile);
 
         // Wait for the game so Steam keeps counting play time.
@@ -136,14 +150,29 @@ public final class Main {
                 .inheritIO()
                 .start()
                 .waitFor();
+        return false;
     }
 
-    private static Optional<Path> askForGame() {
-        JOptionPane.showMessageDialog(null,
-                "Blood Omen 2 was not found. Select bo2.exe in the game folder.",
+    /** First run only: confirm the game that was found, or choose it. */
+    private static Optional<Path> askForGame(Optional<Path> found) {
+        if (found.isPresent() && GameLocator.isGame(found.get())) {
+            Object[] options = {Strings.get("folder.use"), Strings.get("folder.other")};
+            int answer = JOptionPane.showOptionDialog(null,
+                    Strings.get("folder.confirm", found.get().getParent()), "CEK32 Launcher",
+                    JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
+            if (answer == 0) {
+                return found;
+            }
+            return answer == 1 ? chooseGame() : Optional.empty();
+        }
+        JOptionPane.showMessageDialog(null, Strings.get("folder.missing"),
                 "CEK32 Launcher", JOptionPane.INFORMATION_MESSAGE);
+        return chooseGame();
+    }
+
+    private static Optional<Path> chooseGame() {
         JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("Select bo2.exe");
+        chooser.setDialogTitle(Strings.get("folder.choose"));
         chooser.setFileFilter(new FileNameExtensionFilter("Blood Omen 2 (bo2.exe)", "exe"));
         return chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION
                 ? Optional.of(chooser.getSelectedFile().toPath())

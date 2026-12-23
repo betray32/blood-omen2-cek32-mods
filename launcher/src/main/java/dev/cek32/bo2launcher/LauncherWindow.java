@@ -1,6 +1,9 @@
 package dev.cek32.bo2launcher;
 
 import javax.swing.BorderFactory;
+import java.awt.FlowLayout;
+import javax.swing.JToggleButton;
+import javax.swing.ButtonGroup;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.DefaultComboBoxModel;
@@ -31,6 +34,7 @@ import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -38,10 +42,11 @@ import java.util.Set;
 /** The window. It only collects choices; it does not touch the game. */
 public final class LauncherWindow {
 
-    public record Language(String code, String label) {
+    /** A language offered for the game's texts or subtitles. */
+    public record Language(String kind, String code) {
         @Override
         public String toString() {
-            return label;
+            return Strings.get(kind + "." + code);
         }
     }
 
@@ -50,44 +55,72 @@ public final class LauncherWindow {
 
     /** What the window starts with. */
     public record Setup(List<Resolution> resolutions, Resolution selected, Resolution desktop,
-                        ScreenStyle style, List<Language> languages, String language,
-                        Map<GameMod, Toggle> mods, Map<GameOption, Integer> options) {}
+                        ScreenStyle style, List<String> languages, String language, String subtitles,
+                        Map<GameMod, Toggle> mods, Map<GameOption, Integer> options,
+                        boolean originalSetup, String gameFolder) {}
 
-    public record Choice(Resolution resolution, String language, boolean originalSetup,
-                         ScreenStyle style, Set<GameMod> mods, Map<GameOption, Integer> options) {}
+    public record Choice(Resolution resolution, String language, String subtitles, boolean originalSetup,
+                         ScreenStyle style, Set<GameMod> mods, Map<GameOption, Integer> options,
+                         boolean changeFolder) {}
 
     private final JDialog dialog = new JDialog((JDialog) null, "Blood Omen 2 — CEK32 Launcher", true);
-    private final Setup initial;
-    private final JComboBox<ScreenStyle> styles;
-    private final JComboBox<Resolution> resolutions;
-    private final JComboBox<Language> languages;
-    private final JComboBox<String> framerate = combo("30 fps", "60 fps", "120 fps");
-    private final JComboBox<String> filtering = combo("None", "Bilinear", "Trilinear", "Anisotropic");
-    private final JComboBox<String> blocking = combo("Assisted", "Expert");
+    private final Optional<BufferedImage> cover;
     private final Map<GameMod, JCheckBox> mods = new EnumMap<>(GameMod.class);
-    private final JLabel modCount = Theme.text(new JLabel(), Theme.MUTED);
-    private final JCheckBox revamped;
-    private final JCheckBox vsync = toggle("VSync");
-    private final JCheckBox antialias = toggle("Anti-aliasing");
-    private final JCheckBox motionBlur = toggle("Motion blur");
-    private final JCheckBox invertMouse = toggle("Invert mouse");
-    private final JCheckBox originalSetup = toggle("Open the game's original setup");
-    private final JSlider music;
-    private final JSlider effects;
+    private Setup initial;
+    private JComboBox<ScreenStyle> styles;
+    private JComboBox<Resolution> resolutions;
+    private JComboBox<Language> languages;
+    private JComboBox<Language> subtitles;
+    private JComboBox<String> framerate;
+    private JComboBox<String> filtering;
+    private JComboBox<String> blocking;
+    private JLabel modCount;
+    private JCheckBox revamped;
+    private JCheckBox vsync;
+    private JCheckBox antialias;
+    private JCheckBox motionBlur;
+    private JCheckBox invertMouse;
+    private JCheckBox originalSetup;
+    private JSlider music;
+    private JSlider effects;
     private Choice choice;
 
-    public LauncherWindow(Setup initial, Optional<BufferedImage> cover) {
-        this.initial = initial;
+    public LauncherWindow(Setup setup, Optional<BufferedImage> cover) {
+        this.cover = cover;
         Theme.styleToolTips();
+        dialog.setIconImages(AppIcon.images());
+        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        dialog.setResizable(false);
+        dialog.getRootPane().registerKeyboardAction(e -> dialog.dispose(),
+                KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
+        build(setup);
+        dialog.setLocationRelativeTo(null);
+    }
+
+    /** Creates the whole content; run again when the launcher's language changes. */
+    private void build(Setup setup) {
+        initial = setup;
+        framerate = combo("30 fps", "60 fps", "120 fps");
+        filtering = combo(Strings.get("filter.0"), Strings.get("filter.1"), Strings.get("filter.2"),
+                Strings.get("filter.3"));
+        blocking = combo(Strings.get("blocking.0"), Strings.get("blocking.1"));
+        modCount = Theme.text(new JLabel(), Theme.MUTED);
+        vsync = toggle(Strings.get("display.vsync"));
+        antialias = toggle(Strings.get("display.antialias"));
+        motionBlur = toggle(Strings.get("display.motionblur"));
+        invertMouse = toggle(Strings.get("game.invert"));
+        originalSetup = toggle(Strings.get("setup"));
+        originalSetup.setSelected(initial.originalSetup());
+
         JComponent modList = modList();
         revamped = mods.get(GameMod.REVAMPED);
         styles = Theme.style(new JComboBox<>(ScreenStyle.values()));
         resolutions = Theme.style(new JComboBox<>(initial.resolutions().toArray(Resolution[]::new)));
-        languages = Theme.style(new JComboBox<>(initial.languages().toArray(Language[]::new)));
+        languages = languageCombo("text", initial.languages(), initial.language());
+        subtitles = languageCombo("subtitles", List.of(TextLanguage.ENGLISH, TextLanguage.SPANISH),
+                initial.subtitles());
         resolutions.setSelectedItem(initial.selected());
         offerStyles(initial.style());
-        initial.languages().stream().filter(l -> l.code().equals(initial.language()))
-                .findFirst().ifPresent(languages::setSelectedItem);
         styles.addActionListener(e -> fitResolution());
         resolutions.addActionListener(e -> fitResolution());
         fitResolution();
@@ -106,35 +139,36 @@ public final class LauncherWindow {
             offerStyles((ScreenStyle) styles.getSelectedItem());
             framerate.setEnabled(revamped.isSelected());
         });
+        JCheckBox captions = mods.get(GameMod.SUBTITLES);
+        subtitles.setEnabled(captions.isSelected());
+        captions.addItemListener(e -> subtitles.setEnabled(captions.isSelected()));
+        languages.addActionListener(e -> Spinner.during(dialog, () -> {}));
+        subtitles.addActionListener(e -> Spinner.during(dialog, () -> {}));
 
         JPanel settings = new JPanel(new GridLayout(1, 2, 16, 0));
         settings.setOpaque(false);
         JPanel cards = new JPanel(new BorderLayout(16, 0));
         cards.setOpaque(false);
         cards.setBorder(BorderFactory.createEmptyBorder(4, 20, 4, 20));
-        cards.add(card("MODS", modCount, modList), BorderLayout.WEST);
+        cards.add(card(Strings.get("card.mods"), modCount, modList), BorderLayout.WEST);
         cards.add(settings, BorderLayout.CENTER);
-        settings.add(card("DISPLAY", null,
-                row("Display mode", styles), row("Resolution", resolutions),
-                row("Frame limit", framerate), row("Texture filter", filtering),
+        settings.add(card(Strings.get("card.display"), null,
+                row("display.mode", styles), row("display.resolution", resolutions),
+                row("display.framerate", framerate), row("display.filter", filtering),
                 vsync, antialias, motionBlur));
-        settings.add(card("GAME", null,
-                row("Text language", languages), row("Blocking", blocking),
-                row("Music", music), row("Effects", effects),
-                invertMouse));
+        settings.add(card(Strings.get("card.game"), null,
+                row("game.text", languages), row("game.subtitles", subtitles),
+                row("game.blocking", blocking),
+                row("game.music", music), row("game.effects", effects),
+                invertMouse, folder()));
 
         JPanel root = new JPanel(new BorderLayout());
         root.setBackground(Theme.BACKGROUND);
         root.add(banner(cover), BorderLayout.NORTH);
         root.add(cards, BorderLayout.CENTER);
         root.add(footer(), BorderLayout.SOUTH);
-
         dialog.setContentPane(root);
-        dialog.setIconImages(AppIcon.images());
-        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
-        dialog.setResizable(false);
         dialog.pack();
-        dialog.setLocationRelativeTo(null);
     }
 
     /** Blocks until the player presses play or closes the window. */
@@ -147,7 +181,30 @@ public final class LauncherWindow {
         return dialog;
     }
 
-    private Choice collect() {
+    private void finish(boolean changeFolder) {
+        choice = collect(changeFolder);
+        dialog.dispose();
+    }
+
+    /** Rebuilds the window in another language, keeping what the player had chosen. */
+    private void translate(String code) {
+        if (code.equals(Strings.language())) {
+            return;
+        }
+        Spinner.during(dialog, () -> {
+            Choice now = collect(false);
+            Map<GameMod, Toggle> states = new EnumMap<>(GameMod.class);
+            mods.forEach((mod, box) -> states.put(mod, new Toggle(box.isEnabled(), box.isSelected())));
+            Map<GameOption, Integer> options = new EnumMap<>(now.options());
+            options.put(GameOption.FRAMERATE, framerate.getSelectedIndex());
+            Strings.use(code);
+            build(new Setup(initial.resolutions(), now.resolution(), initial.desktop(), now.style(),
+                    initial.languages(), now.language(), now.subtitles(), states, options,
+                    now.originalSetup(), initial.gameFolder()));
+        });
+    }
+
+    private Choice collect(boolean changeFolder) {
         Map<GameOption, Integer> options = new EnumMap<>(GameOption.class);
         if (revamped.isSelected()) {
             options.put(GameOption.FRAMERATE, framerate.getSelectedIndex());
@@ -161,8 +218,9 @@ public final class LauncherWindow {
         options.put(GameOption.MUSIC, music.getValue());
         options.put(GameOption.EFFECTS, effects.getValue());
         return new Choice((Resolution) resolutions.getSelectedItem(),
-                ((Language) languages.getSelectedItem()).code(), originalSetup.isSelected(),
-                (ScreenStyle) styles.getSelectedItem(), selectedMods(), options);
+                ((Language) languages.getSelectedItem()).code(),
+                ((Language) subtitles.getSelectedItem()).code(), originalSetup.isSelected(),
+                (ScreenStyle) styles.getSelectedItem(), selectedMods(), options, changeFolder);
     }
 
     private Set<GameMod> selectedMods() {
@@ -177,12 +235,13 @@ public final class LauncherWindow {
 
     /** One switch per mod. The list scrolls, so the pack can grow without growing the window. */
     private JComponent modList() {
+        mods.clear();
         JPanel list = new JPanel();
         list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
         list.setOpaque(false);
         for (GameMod mod : GameMod.values()) {
             Toggle state = initial.mods().getOrDefault(mod, new Toggle(false, false));
-            JCheckBox box = toggle(mod.title);
+            JCheckBox box = toggle(mod.title());
             box.setFont(Theme.BODY.deriveFont(Font.BOLD, 14f));
             box.setEnabled(state.available());
             box.setSelected(state.selected());
@@ -191,36 +250,46 @@ public final class LauncherWindow {
             list.add(modRow(mod, box));
         }
         countMods();
-        return Theme.scroll(list, new Dimension(318, 372));
+        return Theme.scroll(list, new Dimension(326, 436));
     }
 
     private void countMods() {
-        modCount.setText(selectedMods().size() + " of " + GameMod.values().length + " on");
+        modCount.setText(Strings.get("mods.count", selectedMods().size(), GameMod.values().length));
     }
 
     private static JComponent modRow(GameMod mod, JCheckBox box) {
-        String summary = box.isEnabled() ? mod.summary : "Not available for this copy of the game.";
-        JLabel author = Theme.text(new JLabel("by " + mod.author), Theme.MUTED);
-        author.setFont(Theme.BODY.deriveFont(12f));
-        JLabel text = Theme.text(new JLabel("<html><body style='width:180px'>" + summary + "</body></html>"),
+        String summary = box.isEnabled() ? mod.summary() : Strings.get("mods.unavailable");
+        JLabel author = Theme.text(new JLabel(Strings.get("mods.by", mod.author)), Theme.MUTED);
+        author.setFont(Theme.BODY.deriveFont(11f));
+        JLabel text = Theme.text(new JLabel("<html><body style='width:170px'>" + summary + "</body></html>"),
                 Theme.TEXT);
         text.setFont(Theme.BODY.deriveFont(12f));
-        box.getAccessibleContext().setAccessibleDescription("By " + mod.author + ". " + summary);
+        box.getAccessibleContext().setAccessibleDescription(mod.author + ". " + summary);
 
         JPanel labels = new JPanel(new BorderLayout(0, 2));
         labels.setOpaque(false);
         // Lines up with the mod name, after the switch.
-        labels.setBorder(BorderFactory.createEmptyBorder(0, 52, 0, 0));
+        labels.setBorder(BorderFactory.createEmptyBorder(0, 48, 0, 0));
         labels.add(author, BorderLayout.NORTH);
         labels.add(text, BorderLayout.CENTER);
-        JPanel row = new JPanel(new BorderLayout());
-        row.setOpaque(false);
-        row.setBorder(BorderFactory.createEmptyBorder(4, 0, 10, 0));
-        row.add(box, BorderLayout.NORTH);
-        row.add(labels, BorderLayout.CENTER);
-        for (JComponent part : List.of(row, box, author, text)) {
+        JPanel tile = new JPanel(new BorderLayout()) {
+            @Override
+            protected void paintComponent(Graphics graphics) {
+                Theme.paintTile(graphics, getWidth(), getHeight(), box.isSelected());
+            }
+        };
+        tile.setOpaque(false);
+        tile.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 8));
+        tile.add(box, BorderLayout.NORTH);
+        tile.add(labels, BorderLayout.CENTER);
+        box.addItemListener(e -> tile.repaint());
+        for (JComponent part : List.of(tile, box, author, text)) {
             part.setToolTipText(mod.tooltip());
         }
+        JPanel row = new JPanel(new BorderLayout());
+        row.setOpaque(false);
+        row.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 2));
+        row.add(tile);
         return row;
     }
 
@@ -272,10 +341,39 @@ public final class LauncherWindow {
         return Theme.style(new JCheckBox(text));
     }
 
-    private static JComponent row(String text, JComponent field) {
+    private JComboBox<Language> languageCombo(String kind, List<String> codes, String selected) {
+        JComboBox<Language> combo = Theme.style(new JComboBox<>(
+                codes.stream().map(code -> new Language(kind, code)).toArray(Language[]::new)));
+        combo.setSelectedItem(new Language(kind, codes.contains(selected) ? selected : codes.get(0)));
+        return combo;
+    }
+
+    /** Where the game is, with the way to choose another one. */
+    private JComponent folder() {
+        JLabel title = Theme.text(new JLabel(Strings.get("game.folder")), Theme.MUTED);
+        JButton change = Theme.link(Strings.get("game.change"));
+        change.addActionListener(e -> finish(true));
+        JLabel path = Theme.text(new JLabel(initial.gameFolder()), Theme.TEXT);
+        path.setFont(Theme.BODY.deriveFont(11f));
+        path.setToolTipText(initial.gameFolder());
+        // A long path is cut off instead of widening the card.
+        path.setPreferredSize(new Dimension(10, 18));
+        JPanel top = new JPanel(new BorderLayout());
+        top.setOpaque(false);
+        top.add(title, BorderLayout.WEST);
+        top.add(change, BorderLayout.EAST);
+        JPanel folder = new JPanel(new BorderLayout(0, 2));
+        folder.setOpaque(false);
+        folder.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
+        folder.add(top, BorderLayout.NORTH);
+        folder.add(path, BorderLayout.SOUTH);
+        return folder;
+    }
+
+    private static JComponent row(String key, JComponent field) {
         JPanel row = new JPanel(new BorderLayout(12, 0));
         row.setOpaque(false);
-        JLabel label = Theme.text(new JLabel(text), Theme.MUTED);
+        JLabel label = Theme.text(new JLabel(Strings.get(key)), Theme.MUTED);
         label.setLabelFor(field);
         label.setPreferredSize(new Dimension(105, 30));
         field.setPreferredSize(new Dimension(170, 30));
@@ -288,11 +386,7 @@ public final class LauncherWindow {
         JPanel card = new JPanel(new GridBagLayout()) {
             @Override
             protected void paintComponent(Graphics graphics) {
-                Graphics2D g = (Graphics2D) graphics.create();
-                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g.setColor(Theme.CARD);
-                g.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
-                g.dispose();
+                Theme.paintCard(graphics, getWidth(), getHeight());
             }
         };
         card.setOpaque(false);
@@ -327,23 +421,18 @@ public final class LauncherWindow {
      * Steam shows its overlay message in the bottom right corner, so nothing goes there.
      */
     private JComponent footer() {
-        JButton play = Theme.playButton("PLAY");
+        JButton play = Theme.playButton(Strings.get("play"));
         play.setIcon(Theme.triangle(Theme.TEXT, true));
         play.setIconTextGap(12);
         play.setPreferredSize(new Dimension(327, 50));
-        play.addActionListener(e -> {
-            choice = collect();
-            dialog.dispose();
-        });
+        play.addActionListener(e -> finish(false));
         dialog.getRootPane().setDefaultButton(play);
-        dialog.getRootPane().registerKeyboardAction(e -> dialog.dispose(),
-                KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
 
         Theme.text(originalSetup, Theme.MUTED);
         originalSetup.setBorder(BorderFactory.createEmptyBorder(0, 18, 0, 0));
         originalSetup.setBorderPainted(true);
         // The side widths are those around the middle card, so the button lines up with it.
-        originalSetup.setPreferredSize(new Dimension(370, 50));
+        originalSetup.setPreferredSize(new Dimension(378, 50));
         JPanel footer = new JPanel(new BorderLayout());
         footer.setOpaque(false);
         footer.setBorder(BorderFactory.createEmptyBorder(12, 20, 16, 20));
@@ -353,7 +442,22 @@ public final class LauncherWindow {
         return footer;
     }
 
-    private static JComponent banner(Optional<BufferedImage> cover) {
+    private JComponent languageSwitcher() {
+        JPanel chips = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 12));
+        chips.setOpaque(false);
+        ButtonGroup group = new ButtonGroup();
+        for (String code : Strings.LANGUAGES) {
+            JToggleButton chip = Theme.chip(code.toUpperCase(Locale.ROOT));
+            chip.setSelected(code.equals(Strings.language()));
+            chip.addActionListener(e -> translate(code));
+            group.add(chip);
+            chips.add(chip);
+        }
+        chips.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));
+        return chips;
+    }
+
+    private JComponent banner(Optional<BufferedImage> cover) {
         JComponent banner = new JComponent() {
             @Override
             protected void paintComponent(Graphics graphics) {
@@ -382,7 +486,9 @@ public final class LauncherWindow {
                 g.dispose();
             }
         };
-        banner.setPreferredSize(new Dimension(1080, 230));
+        banner.setPreferredSize(new Dimension(1088, 210));
+        banner.setLayout(new BorderLayout());
+        banner.add(languageSwitcher(), BorderLayout.NORTH);
         return banner;
     }
 }

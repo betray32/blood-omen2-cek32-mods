@@ -15,6 +15,8 @@ import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Stream;
 
 /**
@@ -168,14 +170,18 @@ public final class Subtitles {
         }
     }
 
+    /** The pack's caption files; one in local/, made from the player's own game, replaces its namesake. */
     private List<Path> packFiles(String language) throws IOException {
-        Path pack = source.resolve(language);
-        if (!Files.isDirectory(pack)) {
-            return List.of();
+        Map<String, Path> byName = new TreeMap<>();
+        for (Path folder : List.of(source.resolve(language), source.resolve("local").resolve(language))) {
+            if (Files.isDirectory(folder)) {
+                try (Stream<Path> files = Files.list(folder)) {
+                    files.filter(f -> f.toString().endsWith(".cnv"))
+                            .forEach(f -> byName.put(f.getFileName().toString(), f));
+                }
+            }
         }
-        try (Stream<Path> files = Files.list(pack)) {
-            return files.filter(f -> f.toString().endsWith(".cnv")).sorted().toList();
-        }
+        return List.copyOf(byName.values());
     }
 
     /** Lines are "range offsetHex length crcOfOriginal newBytesHex". */

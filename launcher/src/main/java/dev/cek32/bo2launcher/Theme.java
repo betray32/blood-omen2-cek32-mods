@@ -11,6 +11,7 @@ import javax.swing.JList;
 import javax.swing.JScrollBar;
 import javax.swing.JScrollPane;
 import javax.swing.JSlider;
+import javax.swing.JToggleButton;
 import javax.swing.ToolTipManager;
 import javax.swing.UIManager;
 import javax.swing.plaf.basic.BasicComboBoxUI;
@@ -21,6 +22,7 @@ import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
@@ -36,6 +38,7 @@ final class Theme {
     static final Color MUTED = new Color(160, 152, 160);
     static final Color ACCENT = new Color(176, 24, 36);
     static final Color ACCENT_HOVER = new Color(208, 36, 48);
+    static final Color EDGE = new Color(58, 52, 68);
     static final Font BODY = new Font("Segoe UI", Font.PLAIN, 13);
 
     private Theme() {}
@@ -217,7 +220,8 @@ final class Theme {
             protected void paintComponent(Graphics graphics) {
                 Graphics2D g = smooth(graphics);
                 boolean hover = getModel().isRollover();
-                g.setColor(hover ? ACCENT_HOVER : ACCENT);
+                g.setPaint(new GradientPaint(0, 0, hover ? new Color(232, 50, 62) : ACCENT_HOVER,
+                        0, getHeight(), hover ? ACCENT_HOVER : new Color(138, 14, 26)));
                 g.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
                 if (isFocusOwner()) {
                     g.setColor(TEXT);
@@ -259,6 +263,61 @@ final class Theme {
                 g.dispose();
             }
         };
+    }
+
+    /** A card: soft vertical gradient with a thin edge. */
+    static void paintCard(Graphics graphics, int width, int height) {
+        Graphics2D g = smooth(graphics);
+        g.setPaint(new GradientPaint(0, 0, new Color(34, 29, 40), 0, height, new Color(23, 20, 28)));
+        g.fillRoundRect(0, 0, width - 1, height - 1, 18, 18);
+        g.setColor(EDGE);
+        g.drawRoundRect(0, 0, width - 1, height - 1, 18, 18);
+        g.dispose();
+    }
+
+    /** The tile behind a mod; a switched-on one gets a crimson wash and edge. */
+    static void paintTile(Graphics graphics, int width, int height, boolean on) {
+        Graphics2D g = smooth(graphics);
+        g.setColor(on ? new Color(176, 24, 36, 34) : new Color(255, 255, 255, 8));
+        g.fillRoundRect(0, 0, width - 1, height - 1, 12, 12);
+        g.setColor(on ? new Color(176, 24, 36, 150) : EDGE);
+        g.drawRoundRect(0, 0, width - 1, height - 1, 12, 12);
+        g.dispose();
+    }
+
+    /** One option of the language switcher. */
+    static JToggleButton chip(String text) {
+        JToggleButton chip = new JToggleButton(text) {
+            @Override
+            protected void paintComponent(Graphics graphics) {
+                Graphics2D g = smooth(graphics);
+                g.setColor(isSelected() ? ACCENT : getModel().isRollover() ? FIELD.brighter()
+                        : new Color(14, 12, 16, 200));
+                g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
+                g.setColor(isFocusOwner() ? TEXT : EDGE);
+                g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
+                g.dispose();
+                super.paintComponent(graphics);
+            }
+        };
+        chip.setFont(BODY.deriveFont(Font.BOLD, 12f));
+        chip.setForeground(TEXT);
+        chip.setContentAreaFilled(false);
+        chip.setFocusPainted(false);
+        chip.setBorder(BorderFactory.createEmptyBorder(5, 12, 5, 12));
+        chip.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return chip;
+    }
+
+    /** A text button that looks like a link. */
+    static JButton link(String text) {
+        JButton link = new JButton(text);
+        link.setFont(BODY.deriveFont(Font.BOLD, 12f));
+        link.setForeground(new Color(232, 110, 118));
+        link.setContentAreaFilled(false);
+        link.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
+        link.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return link;
     }
 
     static <C extends JComponent> C text(C component, Color color) {

@@ -4,15 +4,9 @@ import java.util.List;
 
 /** How the game is shown on screen. */
 public enum ScreenStyle {
-    BORDERLESS("Borderless fullscreen"),
-    WINDOW("Window"),
-    FULLSCREEN("Exclusive fullscreen");
-
-    private final String label;
-
-    ScreenStyle(String label) {
-        this.label = label;
-    }
+    BORDERLESS,
+    WINDOW,
+    FULLSCREEN;
 
     public boolean windowed() {
         return this != FULLSCREEN;
@@ -49,6 +43,6 @@ public enum ScreenStyle {
 
     @Override
     public String toString() {
-        return label;
+        return Strings.get("style." + name());
     }
 }

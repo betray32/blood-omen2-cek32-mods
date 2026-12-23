@@ -8,3 +8,5 @@ dist/
 !docs/*.png
 !launcher/src/main/resources/dev/cek32/bo2launcher/icon.png
 !third_party/revamped/d3d8.dll
+# Caption texts made from your own copy of the game stay on your PC.
+subtitles/local/
