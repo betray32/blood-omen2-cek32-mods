@@ -17,16 +17,18 @@ LABELS = {
            "mcn": "thug", "fcn": "thug", "msh": "marshal", "msn": "sarafan", "lord": "sarafan lord",
            "fsn": "sarafan", "ffh": "woman", "mfh": "man", "mch": "man", "mcw": "man", "hyld": "hylden",
            "vora": "vorador", "janos": "janos", "seba": "sebastian", "marc": "marcus", "bish": "bishop",
-           "beast": "beast", "buld": "builder", "ward": "warden", "magn": "magnus"},
+           "beast": "beast", "buld": "builder", "ward": "warden", "magn": "magnus", "madv": "magnus", "faust": "faustus", "seer": "seer", "spdvm": "sebastian", "mvp": "vampire", "fn": "woman"},
     "es": {"kain": "kain", "umah": "umah", "ffn": "mujer", "ffw": "mujer", "mfn": "hombre", "mfw": "hombre",
            "mcn": "matón", "fcn": "matona", "msh": "alguacil", "msn": "sarafan", "lord": "señor sarafan",
            "fsn": "sarafan", "ffh": "mujer", "mfh": "hombre", "mch": "hombre", "mcw": "hombre", "hyld": "hylden",
            "vora": "vorador", "janos": "janos", "seba": "sebastian", "marc": "marcus", "bish": "obispo",
-           "beast": "bestia", "buld": "constructor", "ward": "carcelero", "magn": "magnus"},
+           "beast": "bestia", "buld": "constructor", "ward": "carcelero", "magn": "magnus", "madv": "magnus", "faust": "faustus", "seer": "vidente", "spdvm": "sebastian", "mvp": "vampira", "fn": "mujer"},
 }
 
 
 def speaker(key, language):
+    if key.startswith("epam_madv"):
+        return "prisoner" if language == "en" else "preso"
     for part in key.split("_"):
         for code, label in LABELS[language].items():
             if part.startswith(code):

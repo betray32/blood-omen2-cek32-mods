@@ -55,14 +55,15 @@ Subtitles show from the start of a new game. For your own header art, put `cover
 
 The subtitle engine, and the English text of the opening scene, come from Grupa Polonizacyjna Nosgothica.
 CEK32 is carrying the work on: transcribing the other voice lines and translating them into Spanish.
-The whole game has been transcribed and translated; the text comes from automatic speech recognition, so
-expect some mistakes, and most areas are still to be checked in game.
+Most of the game's spoken lines are now transcribed and translated, including the story scenes and the boss
+fights. Grunts, screams and some background chatter from townspeople have no caption. The text comes from
+automatic speech recognition, so expect mistakes, and most areas are still to be checked in game.
 
 The repository only carries 13 lines, because the script belongs to the game's owners. You can make captions
 for the rest of the game from your own copy, with Python and an NVIDIA card:
 
     pip install faster-whisper "av<17" nvidia-cublas-cu12 nvidia-cudnn-cu12
-    python tools\subtitles\extract.py "<game>\DATA" work sl sd lc[0-9a-z]* uc[0-9a-z]* wh iq_[0-9a-z]* ep cy[0-9a-z]* sk[0-9a-z]* dv hc_[0-9a-z]*
+    python tools\subtitles\extract.py "<game>\DATA" work sl sd lc[0-9a-z]* uc[0-9a-z]* wh iq_[0-9a-z]* ep cy[0-9a-z]* sk[0-9a-z]* dv hc_[0-9a-z]* [a-z]+arena[0-9]* devicesanctuary
     python tools\subtitles\transcribe.py work
     python tools\subtitles\make_cnv.py work .
 

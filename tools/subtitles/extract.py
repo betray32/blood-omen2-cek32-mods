@@ -59,12 +59,35 @@ def references(archive):
         return list(dict.fromkeys(found))
 
 
+def homes(key, levels):
+    """The levels for a line no archive mentions, told from its name."""
+    first = key.split("_")[0]
+    numbered = re.fullmatch(r"(cy|dv|ep|hc|iq|lc|sd|sk|sl|uc|wh)0*([1-9]\d*)[a-z]?", first)
+    if numbered:  # cy01_kain_01 is spoken in cy01
+        area, number = numbered.groups()
+        same = [x for x in levels if re.fullmatch(rf"{area}_?0*{number}([a-z].*)?", x)]
+        return same or [x for x in levels if re.match(rf"{area}[_0-9]", x)]
+    ambient = re.fullmatch(r"(cy|dv|ep|hc|hy|iq|lc|sd|sk|sl|uc|wh)am", first)
+    if ambient:  # lcam_... is heard anywhere in the lower city
+        area = "hc" if ambient[1] == "hy" else ambient[1]
+        return [x for x in levels if re.match(rf"{area}[_0-9]", x)]
+    # mfh02_... belongs wherever that character already speaks
+    return [x for x, keys in levels.items() if any(k.split("_")[0] == first for k in keys)]
+
+
 def main():
     data, work, prefixes = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3:]
     levels = {}
     for archive in sorted(data.glob("*.big")):
         if any(re.fullmatch(prefix + r"\d*", archive.stem.lower()) for prefix in prefixes):
             levels[archive.stem.lower()] = references(archive)
+    referenced = {key for archive in data.glob("*.big") for key in references(archive)}
+    with open(data / "pc.rkv", "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as m:
+        unmentioned = sorted({key for key, _ in voices(m)} - referenced)
+    spoken = {level: list(keys) for level, keys in levels.items()}
+    for key in unmentioned:
+        for level in homes(key, spoken):
+            levels[level].append(key)
     wanted = {key for keys in levels.values() for key in keys}
     (work / "audio").mkdir(parents=True, exist_ok=True)
     written = set()

@@ -2,7 +2,8 @@
 
 Usage: python transcribe.py <work folder>
 
-Reads <work folder>/audio and writes <work folder>/transcript.json ({key: English text}).
+Reads <work folder>/audio and writes <work folder>/transcript.json ({key: English text}). Lines already
+in that file are kept as they are.
 """
 import json
 import os
@@ -26,12 +27,15 @@ NAMES = ("Legacy of Kain. Kain, Umah, Vorador, the Sarafan, the Sarafan Lord, Se
 def main():
     work = Path(sys.argv[1])
     model = WhisperModel(str(work / "models" / "large-v3"), device="cuda", compute_type="float16")
-    result = {}
+    output = work / "transcript.json"
+    result = json.loads(output.read_text(encoding="utf-8")) if output.is_file() else {}
     for audio in sorted((work / "audio").glob("*.ogg")):
+        if audio.stem in result:
+            continue
         segments, _ = model.transcribe(str(audio), language="en", initial_prompt=NAMES,
                                        condition_on_previous_text=False, beam_size=5)
         result[audio.stem] = " ".join(s.text.strip() for s in segments).strip()
-    (work / "transcript.json").write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
+    output.write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
     print(len(result), "lines transcribed")
 
 
