@@ -76,10 +76,9 @@ and `make_cnv.py` needs your translation in `work\es.txt` (one `key|text` per li
 
 ## Uninstall
 
-Switch every mod off, choose **English (original)** and press PLAY once, then remove the launch option and
-delete the launcher folder. To restore your old video settings:
-
-    reg import "%LOCALAPPDATA%\BO2Launcher\video-original.reg"
+In the **Game** tab choose **Restore original game…**. It switches every mod off and restores the English text and
+your old video and sound settings; your saves are not touched. Then remove the launch option and delete the
+launcher folder.
 
 Steam's *Verify integrity of game files* also restores the original game files.
 
@@ -92,6 +91,7 @@ Steam's *Verify integrity of game files* also restores the original game files.
 | Faster blood drinking | Values in the game's `.big` files |
 | Skip intro logos | Three video names in `DATA\game.erg` |
 | Spanish text | Two names in `DATA\Code.big` |
+| Back up saves | Copies `Documents\Blood Omen 2` to `%LOCALAPPDATA%\BO2Launcher\saves` before and after playing; keeps the last 20 different copies |
 | Display and game settings | `HKCU\Software\Crystal Dynamics\Blood Omen 2` |
 
 ## Good to know

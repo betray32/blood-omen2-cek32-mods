@@ -58,11 +58,15 @@ public final class LauncherWindow {
     public record Setup(List<Resolution> resolutions, Resolution selected, Resolution desktop,
                         ScreenStyle style, List<String> languages, String language, String subtitles,
                         int captionSize, Map<GameMod, Toggle> mods, Map<GameOption, Integer> options,
-                        boolean originalSetup, String gameFolder) {}
+                        boolean originalSetup, String gameFolder, boolean backupSaves,
+                        List<String> saveCopies) {}
+
+    /** What the player asked for when the window closed. */
+    public enum Action { PLAY, CHANGE_FOLDER, RESTORE_GAME, RESTORE_SAVES }
 
     public record Choice(Resolution resolution, String language, String subtitles, int captionSize,
                          boolean originalSetup, ScreenStyle style, Set<GameMod> mods, Map<GameOption, Integer> options,
-                         boolean changeFolder) {}
+                         boolean backupSaves, Action action, int saveCopy) {}
 
     private final JDialog dialog = new JDialog((JDialog) null, "Blood Omen 2 — CEK32 Launcher", true);
     private final Optional<BufferedImage> cover;
@@ -83,6 +87,7 @@ public final class LauncherWindow {
     private JCheckBox motionBlur;
     private JCheckBox invertMouse;
     private JCheckBox originalSetup;
+    private JCheckBox backupSaves;
     private JSlider music;
     private JSlider effects;
     private Choice choice;
@@ -114,6 +119,9 @@ public final class LauncherWindow {
         invertMouse = toggle(Strings.get("game.invert"));
         originalSetup = toggle(Strings.get("setup"));
         originalSetup.setSelected(initial.originalSetup());
+        backupSaves = toggle(Strings.get("saves.backup"));
+        backupSaves.setToolTipText(Strings.get("saves.details"));
+        backupSaves.setSelected(initial.backupSaves());
 
         // Built first: it lives inside the subtitles mod's tile.
         subtitles = languageCombo("subtitles", List.of(TextLanguage.ENGLISH, TextLanguage.SPANISH),
@@ -172,7 +180,7 @@ public final class LauncherWindow {
         JComponent gamePage = card(null, null, columns(
                 column(row("game.text", languages), row("game.blocking", blocking),
                         row("game.music", music), row("game.effects", effects)),
-                column(invertMouse, originalSetup, folder())));
+                column(invertMouse, backupSaves, originalSetup, folder(), restore())));
 
         JPanel root = new JPanel(new BorderLayout());
         root.setBackground(Theme.BACKGROUND);
@@ -193,8 +201,8 @@ public final class LauncherWindow {
         return dialog;
     }
 
-    private void finish(boolean changeFolder) {
-        choice = collect(changeFolder);
+    private void finish(Action action, int saveCopy) {
+        choice = collect(action, saveCopy);
         dialog.dispose();
     }
 
@@ -204,7 +212,7 @@ public final class LauncherWindow {
             return;
         }
         Spinner.during(dialog, () -> {
-            Choice now = collect(false);
+            Choice now = collect(Action.PLAY, -1);
             Map<GameMod, Toggle> states = new EnumMap<>(GameMod.class);
             mods.forEach((mod, box) -> states.put(mod, new Toggle(box.isEnabled(), box.isSelected())));
             Map<GameOption, Integer> options = new EnumMap<>(now.options());
@@ -214,11 +222,11 @@ public final class LauncherWindow {
                     // The subtitles follow the language just picked; their own list can still change it.
                     initial.languages(), now.language(), code, now.captionSize(),
                     states, options,
-                    now.originalSetup(), initial.gameFolder()));
+                    now.originalSetup(), initial.gameFolder(), now.backupSaves(), initial.saveCopies()));
         });
     }
 
-    private Choice collect(boolean changeFolder) {
+    private Choice collect(Action action, int saveCopy) {
         Map<GameOption, Integer> options = new EnumMap<>(GameOption.class);
         if (revamped.isSelected()) {
             options.put(GameOption.FRAMERATE, framerate.getSelectedIndex());
@@ -235,7 +243,8 @@ public final class LauncherWindow {
                 ((Language) languages.getSelectedItem()).code(),
                 ((Language) subtitles.getSelectedItem()).code(),
                 CaptionSize.SIZES.get(captionSize.getSelectedIndex()), originalSetup.isSelected(),
-                (ScreenStyle) styles.getSelectedItem(), selectedMods(), options, changeFolder);
+                (ScreenStyle) styles.getSelectedItem(), selectedMods(), options,
+                backupSaves.isSelected(), action, saveCopy);
     }
 
     private Set<GameMod> selectedMods() {
@@ -386,7 +395,7 @@ public final class LauncherWindow {
     private JComponent folder() {
         JLabel title = Theme.text(new JLabel(Strings.get("game.folder")), Theme.MUTED);
         JButton change = Theme.link(Strings.get("game.change"));
-        change.addActionListener(e -> finish(true));
+        change.addActionListener(e -> finish(Action.CHANGE_FOLDER, -1));
         JLabel path = Theme.text(new JLabel(initial.gameFolder()), Theme.TEXT);
         path.setFont(Theme.BODY.deriveFont(11f));
         path.setToolTipText(initial.gameFolder());
@@ -402,6 +411,27 @@ public final class LauncherWindow {
         folder.add(top, BorderLayout.NORTH);
         folder.add(path, BorderLayout.SOUTH);
         return folder;
+    }
+
+    /** Ways back: an earlier copy of the saves, or the game as it was before the launcher. */
+    private JComponent restore() {
+        JButton saves = Theme.link(Strings.get("saves.restore"));
+        saves.setEnabled(!initial.saveCopies().isEmpty());
+        saves.setToolTipText(Strings.get(saves.isEnabled() ? "saves.restore.text" : "saves.none"));
+        saves.addActionListener(e -> new AskDialog(dialog, Strings.get("saves.restore.title"),
+                Strings.get("saves.restore.text"), initial.saveCopies(), Strings.get("saves.restore.action"))
+                .ask().ifPresent(copy -> finish(Action.RESTORE_SAVES, copy)));
+        JButton game = Theme.link(Strings.get("original.restore"));
+        game.addActionListener(e -> new AskDialog(dialog, Strings.get("original.title"),
+                Strings.get("original.text"), List.of(), Strings.get("original.action"))
+                .ask().ifPresent(ok -> finish(Action.RESTORE_GAME, -1)));
+        JPanel restore = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        restore.setOpaque(false);
+        restore.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
+        restore.add(saves);
+        restore.add(Box.createHorizontalStrut(18));
+        restore.add(game);
+        return restore;
     }
 
     private static JComponent row(String key, JComponent field) {
@@ -520,7 +550,7 @@ public final class LauncherWindow {
         play.setIcon(Theme.triangle(Theme.TEXT, true));
         play.setIconTextGap(12);
         play.setPreferredSize(new Dimension(327, 50));
-        play.addActionListener(e -> finish(false));
+        play.addActionListener(e -> finish(Action.PLAY, -1));
         dialog.getRootPane().setDefaultButton(play);
 
         Theme.text(originalSetup, Theme.TEXT);

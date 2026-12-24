@@ -3,6 +3,7 @@ package dev.cek32.bo2launcher;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
+import javax.swing.filechooser.FileSystemView;
 import java.awt.GraphicsEnvironment;
 import java.io.IOException;
 import java.io.Reader;
@@ -50,8 +51,12 @@ public final class Main {
             settings.setProperty("game", chosen.get().toString());
             save(settings, settingsFile);
             GameCommand game = GameCommand.from(args, chosen.get());
-            if (!play(game, runner, settings, settingsFile, steamDir)) {
+            Next next = play(game, runner, settings, settingsFile, steamDir);
+            if (next == Next.CLOSE) {
                 return;
+            }
+            if (next == Next.REOPEN) {
+                continue;
             }
             Optional<Path> other = FolderDialog.browse();
             if (other.isPresent() && !GameLocator.isGame(other.get())) {
@@ -61,8 +66,10 @@ public final class Main {
         }
     }
 
-    /** Shows the window and starts the game. Returns true if the player asked for another folder. */
-    private static boolean play(GameCommand game, CommandRunner runner, Properties settings,
+    private enum Next { CLOSE, REOPEN, CHANGE_FOLDER }
+
+    /** Shows the window, then starts the game or does what the player asked for instead. */
+    private static Next play(GameCommand game, CommandRunner runner, Properties settings,
                                 Path settingsFile, Optional<Path> steamDir) throws Exception {
         Path stateDir = settingsFile.getParent();
         Path launcherDir = launcherDir();
@@ -99,24 +106,45 @@ public final class Main {
         ScreenStyle style = ScreenStyle.current(video.isWindowed(), selected, desktop, useRevamped);
         String textLanguage = settings.getProperty("language", TextLanguage.ENGLISH);
 
+        SaveBackup saves = new SaveBackup(FileSystemView.getFileSystemView().getDefaultDirectory().toPath()
+                .resolve("Blood Omen 2"), stateDir.resolve("saves"));
+        List<Path> copies = saves.list();
+
         AtomicReference<Optional<LauncherWindow.Choice>> answer = new AtomicReference<>();
         LauncherWindow.Setup setup = new LauncherWindow.Setup(choices, selected, desktop, style,
                 languages, textLanguage, settings.getProperty("subtitles", textLanguage),
                 Integer.parseInt(settings.getProperty("captionSize", String.valueOf(CaptionSize.DEFAULT))),
                 Map.of(GameMod.REVAMPED, revamped, GameMod.RETUNER, fasterBlood,
                         GameMod.SUBTITLES, showSubtitles, GameMod.SKIP_INTROS, skipIntros),
-                video.readOptions(), false, game.gameDir().toString());
+                video.readOptions(), false, game.gameDir().toString(),
+                Boolean.parseBoolean(settings.getProperty("backupSaves", "true")),
+                copies.stream().map(copy -> copy.getFileName().toString().substring(0, 16).replace('.', ':')).toList());
         SwingUtilities.invokeAndWait(() -> answer.set(
                 new LauncherWindow(setup, CoverArt.load(launcherDir, steamDir)).ask()));
         // The launcher's language is kept even if the player leaves without playing.
         settings.setProperty("ui", Strings.language());
         save(settings, settingsFile);
         if (answer.get().isEmpty()) {
-            return false;
+            return Next.CLOSE;
         }
         LauncherWindow.Choice choice = answer.get().get();
-        if (choice.changeFolder()) {
-            return true;
+        Path videoBackup = stateDir.resolve("video-original.reg");
+        switch (choice.action()) {
+            case CHANGE_FOLDER -> {
+                return Next.CHANGE_FOLDER;
+            }
+            case RESTORE_SAVES -> {
+                saves.restore(copies.get(choice.saveCopy()));
+                return Next.REOPEN;
+            }
+            case RESTORE_GAME -> {
+                OriginalGame.restore(launcherDir, game.gameDir());
+                video.restore(videoBackup);
+                settings.setProperty("language", TextLanguage.ENGLISH);
+                save(settings, settingsFile);
+                return Next.REOPEN;
+            }
+            case PLAY -> { }
         }
 
         if (language.isSupported()) {
@@ -132,7 +160,7 @@ public final class Main {
         if (fasterBlood.available()) {
             retuner.setEnabled(choice.mods().contains(GameMod.RETUNER));
         }
-        video.backupOnce(stateDir.resolve("video-original.reg"));
+        video.backupOnce(videoBackup);
         video.write(modes.get(choices.indexOf(choice.resolution())));
         patch.setEnabled(choice.mods().contains(GameMod.REVAMPED));
         video.setWindowed(choice.style().windowed());
@@ -146,7 +174,11 @@ public final class Main {
         settings.setProperty("language", choice.language());
         settings.setProperty("subtitles", choice.subtitles());
         settings.setProperty("captionSize", String.valueOf(choice.captionSize()));
+        settings.setProperty("backupSaves", String.valueOf(choice.backupSaves()));
         save(settings, settingsFile);
+        if (choice.backupSaves()) {
+            backup(saves);
+        }
 
         // Wait for the game so Steam keeps counting play time.
         new ProcessBuilder(game.withSetup(choice.originalSetup()))
@@ -154,7 +186,20 @@ public final class Main {
                 .inheritIO()
                 .start()
                 .waitFor();
-        return false;
+        if (choice.backupSaves()) {
+            backup(saves);
+        }
+        return Next.CLOSE;
+    }
+
+    /** A failed copy is reported, but it does not keep anyone from playing. */
+    private static void backup(SaveBackup saves) {
+        try {
+            saves.backup();
+        } catch (IOException | UncheckedIOException e) {
+            JOptionPane.showMessageDialog(null, Strings.get("saves.failed") + "\n" + e.getMessage(),
+                    "CEK32 Launcher", JOptionPane.WARNING_MESSAGE);
+        }
     }
 
     private static Optional<Path> askForGame(Optional<Path> found, Optional<Path> steamDir) {

@@ -85,6 +85,13 @@ public final class RegistryVideoSettings {
         check(runner.run(List.of("reg", "export", root, file.toString(), "/y")));
     }
 
+    /** Puts back the values exported by {@link #backupOnce}, if there are any. */
+    public void restore(Path file) throws IOException {
+        if (Files.exists(file)) {
+            check(runner.run(List.of("reg", "import", file.toString())));
+        }
+    }
+
     /** The key that already holds ScreenWidth: the root, or a subkey of it. */
     String settingsKey() throws IOException {
         CommandRunner.Result result = runner.run(List.of("reg", "query", root, "/s"));
