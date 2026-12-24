@@ -14,9 +14,15 @@ from pathlib import Path
 
 LABELS = {
     "en": {"kain": "kain", "umah": "umah", "ffn": "woman", "ffw": "woman", "mfn": "man", "mfw": "man",
-           "mcn": "thug", "fcn": "thug", "msh": "marshal", "msn": "sarafan", "lord": "sarafan lord"},
+           "mcn": "thug", "fcn": "thug", "msh": "marshal", "msn": "sarafan", "lord": "sarafan lord",
+           "fsn": "sarafan", "ffh": "woman", "mfh": "man", "mch": "man", "mcw": "man", "hyld": "hylden",
+           "vora": "vorador", "janos": "janos", "seba": "sebastian", "marc": "marcus", "bish": "bishop",
+           "beast": "beast", "buld": "builder", "ward": "warden", "magn": "magnus"},
     "es": {"kain": "kain", "umah": "umah", "ffn": "mujer", "ffw": "mujer", "mfn": "hombre", "mfw": "hombre",
-           "mcn": "matón", "fcn": "matona", "msh": "alguacil", "msn": "sarafan", "lord": "señor sarafan"},
+           "mcn": "matón", "fcn": "matona", "msh": "alguacil", "msn": "sarafan", "lord": "señor sarafan",
+           "fsn": "sarafan", "ffh": "mujer", "mfh": "hombre", "mch": "hombre", "mcw": "hombre", "hyld": "hylden",
+           "vora": "vorador", "janos": "janos", "seba": "sebastian", "marc": "marcus", "bish": "obispo",
+           "beast": "bestia", "buld": "constructor", "ward": "carcelero", "magn": "magnus"},
 }
 
 
@@ -65,6 +71,8 @@ def main():
                 if len(lines) > 1 and len(lines[-1]) < 3:
                     lines[-2:] = [" ".join(lines[-2:])]
                 blocks.append("\n".join([f'{key} "{label}"', *lines]))
+            if not blocks:
+                continue
             (out / f"{level}.cnv").write_text("\n\n".join(blocks) + "\n", encoding="utf-8")
             print(language, level, len(blocks))
 
