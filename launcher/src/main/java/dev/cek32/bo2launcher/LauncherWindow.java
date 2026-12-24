@@ -57,11 +57,11 @@ public final class LauncherWindow {
     /** What the window starts with. */
     public record Setup(List<Resolution> resolutions, Resolution selected, Resolution desktop,
                         ScreenStyle style, List<String> languages, String language, String subtitles,
-                        Map<GameMod, Toggle> mods, Map<GameOption, Integer> options,
+                        int captionSize, Map<GameMod, Toggle> mods, Map<GameOption, Integer> options,
                         boolean originalSetup, String gameFolder) {}
 
-    public record Choice(Resolution resolution, String language, String subtitles, boolean originalSetup,
-                         ScreenStyle style, Set<GameMod> mods, Map<GameOption, Integer> options,
+    public record Choice(Resolution resolution, String language, String subtitles, int captionSize,
+                         boolean originalSetup, ScreenStyle style, Set<GameMod> mods, Map<GameOption, Integer> options,
                          boolean changeFolder) {}
 
     private final JDialog dialog = new JDialog((JDialog) null, "Blood Omen 2 — CEK32 Launcher", true);
@@ -72,6 +72,7 @@ public final class LauncherWindow {
     private JComboBox<Resolution> resolutions;
     private JComboBox<Language> languages;
     private JComboBox<Language> subtitles;
+    private JComboBox<String> captionSize;
     private JComboBox<String> framerate;
     private JComboBox<String> filtering;
     private JComboBox<String> blocking;
@@ -117,6 +118,10 @@ public final class LauncherWindow {
         // Built first: it lives inside the subtitles mod's tile.
         subtitles = languageCombo("subtitles", List.of(TextLanguage.ENGLISH, TextLanguage.SPANISH),
                 initial.subtitles());
+        captionSize = Theme.style(new JComboBox<>(
+                CaptionSize.SIZES.stream().map(size -> size + " %").toArray(String[]::new)));
+        int size = CaptionSize.SIZES.indexOf(initial.captionSize());
+        captionSize.setSelectedIndex(size >= 0 ? size : CaptionSize.SIZES.indexOf(CaptionSize.DEFAULT));
         JComponent modList = modList();
         revamped = mods.get(GameMod.REVAMPED);
         styles = Theme.style(new JComboBox<>(ScreenStyle.values()));
@@ -144,11 +149,22 @@ public final class LauncherWindow {
         });
         JCheckBox captions = mods.get(GameMod.SUBTITLES);
         subtitles.setEnabled(captions.isSelected());
-        captions.addItemListener(e -> subtitles.setEnabled(captions.isSelected()));
+        captionSize.setEnabled(captions.isSelected());
+        CaptionPreview preview = new CaptionPreview();
+        Runnable showPreview = () -> preview.show(CaptionSize.SIZES.get(captionSize.getSelectedIndex()),
+                ((Language) subtitles.getSelectedItem()).code(), captions.isSelected());
+        captions.addItemListener(e -> {
+            subtitles.setEnabled(captions.isSelected());
+            captionSize.setEnabled(captions.isSelected());
+            showPreview.run();
+        });
+        captionSize.addActionListener(e -> showPreview.run());
+        subtitles.addActionListener(e -> showPreview.run());
+        showPreview.run();
         languages.addActionListener(e -> Spinner.during(dialog, () -> {}));
         subtitles.addActionListener(e -> Spinner.during(dialog, () -> {}));
 
-        JComponent modsPage = card(Strings.get("card.mods"), modCount, modList);
+        JComponent modsPage = card(Strings.get("card.mods"), modCount, modList, preview);
         JComponent displayPage = card(null, null, columns(
                 column(row("display.mode", styles), row("display.resolution", resolutions),
                         row("display.framerate", framerate), row("display.filter", filtering)),
@@ -195,7 +211,9 @@ public final class LauncherWindow {
             options.put(GameOption.FRAMERATE, framerate.getSelectedIndex());
             Strings.use(code);
             build(new Setup(initial.resolutions(), now.resolution(), initial.desktop(), now.style(),
-                    initial.languages(), now.language(), now.subtitles(), states, options,
+                    // The subtitles follow the language just picked; their own list can still change it.
+                    initial.languages(), now.language(), code, now.captionSize(),
+                    states, options,
                     now.originalSetup(), initial.gameFolder()));
         });
     }
@@ -215,7 +233,8 @@ public final class LauncherWindow {
         options.put(GameOption.EFFECTS, effects.getValue());
         return new Choice((Resolution) resolutions.getSelectedItem(),
                 ((Language) languages.getSelectedItem()).code(),
-                ((Language) subtitles.getSelectedItem()).code(), originalSetup.isSelected(),
+                ((Language) subtitles.getSelectedItem()).code(),
+                CaptionSize.SIZES.get(captionSize.getSelectedIndex()), originalSetup.isSelected(),
                 (ScreenStyle) styles.getSelectedItem(), selectedMods(), options, changeFolder);
     }
 
@@ -242,17 +261,18 @@ public final class LauncherWindow {
             box.setSelected(state.selected());
             box.addItemListener(e -> countMods());
             mods.put(mod, box);
-            list.add(modRow(mod, box, mod == GameMod.SUBTITLES ? subtitles : null));
+            list.add(modRow(mod, box, mod == GameMod.SUBTITLES ? subtitles : null,
+                    mod == GameMod.SUBTITLES ? captionSize : null));
         }
         countMods();
-        return Theme.scroll(list, new Dimension(1010, 300));
+        return Theme.scroll(list, new Dimension(1010, 282));
     }
 
     private void countMods() {
         modCount.setText(Strings.get("mods.count", selectedMods().size(), GameMod.values().length));
     }
 
-    private static JComponent modRow(GameMod mod, JCheckBox box, JComboBox<?> choice) {
+    private static JComponent modRow(GameMod mod, JCheckBox box, JComboBox<?> choice, JComboBox<?> size) {
         String summary = box.isEnabled() ? mod.summary() : Strings.get("mods.unavailable");
         JLabel author = Theme.text(new JLabel(Strings.get("mods.by", mod.author)), Theme.MUTED);
         author.setFont(Theme.BODY.deriveFont(11f));
@@ -268,18 +288,12 @@ public final class LauncherWindow {
         labels.add(author, BorderLayout.NORTH);
         labels.add(text, BorderLayout.CENTER);
         if (choice != null) {
-            JLabel language = Theme.text(new JLabel(Strings.get("game.subtitles")), Theme.TEXT);
-            language.setFont(Theme.BODY.deriveFont(Font.BOLD, 12f));
-            language.setLabelFor(choice);
-            choice.setPreferredSize(new Dimension(160, 28));
-            JPanel pick = new JPanel(new BorderLayout(10, 0));
+            JPanel pick = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
             pick.setOpaque(false);
             pick.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
-            pick.add(language, BorderLayout.WEST);
-            JPanel fixed = new JPanel(new BorderLayout());
-            fixed.setOpaque(false);
-            fixed.add(choice, BorderLayout.WEST);
-            pick.add(fixed, BorderLayout.CENTER);
+            labelled(pick, "game.subtitles", choice, 130);
+            pick.add(Box.createHorizontalStrut(18));
+            labelled(pick, "game.captionsize", size, 80);
             labels.add(pick, BorderLayout.SOUTH);
         }
         JPanel tile = new JPanel(new BorderLayout()) {
@@ -349,6 +363,16 @@ public final class LauncherWindow {
 
     private static JCheckBox toggle(String text) {
         return Theme.style(new JCheckBox(text));
+    }
+
+    private static void labelled(JPanel row, String key, JComboBox<?> combo, int width) {
+        JLabel label = Theme.text(new JLabel(Strings.get(key)), Theme.TEXT);
+        label.setFont(Theme.BODY.deriveFont(Font.BOLD, 12f));
+        label.setLabelFor(combo);
+        label.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 10));
+        combo.setPreferredSize(new Dimension(width, 28));
+        row.add(label);
+        row.add(combo);
     }
 
     private JComboBox<Language> languageCombo(String kind, List<String> codes, String selected) {

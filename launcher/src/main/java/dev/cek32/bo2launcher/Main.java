@@ -102,6 +102,7 @@ public final class Main {
         AtomicReference<Optional<LauncherWindow.Choice>> answer = new AtomicReference<>();
         LauncherWindow.Setup setup = new LauncherWindow.Setup(choices, selected, desktop, style,
                 languages, textLanguage, settings.getProperty("subtitles", textLanguage),
+                Integer.parseInt(settings.getProperty("captionSize", String.valueOf(CaptionSize.DEFAULT))),
                 Map.of(GameMod.REVAMPED, revamped, GameMod.RETUNER, fasterBlood,
                         GameMod.SUBTITLES, showSubtitles, GameMod.SKIP_INTROS, skipIntros),
                 video.readOptions(), false, game.gameDir().toString());
@@ -123,7 +124,7 @@ public final class Main {
         }
         if (showSubtitles.available()) {
             if (choice.mods().contains(GameMod.SUBTITLES)) {
-                subtitles.enable(choice.subtitles());
+                subtitles.enable(choice.subtitles(), choice.captionSize());
             } else {
                 subtitles.disable();
             }
@@ -144,6 +145,7 @@ public final class Main {
         }
         settings.setProperty("language", choice.language());
         settings.setProperty("subtitles", choice.subtitles());
+        settings.setProperty("captionSize", String.valueOf(choice.captionSize()));
         save(settings, settingsFile);
 
         // Wait for the game so Steam keeps counting play time.

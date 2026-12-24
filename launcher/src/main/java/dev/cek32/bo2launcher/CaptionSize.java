@@ -4,6 +4,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
 import java.util.HexFormat;
+import java.util.List;
 
 /**
  * Makes the captions a bit smaller in {@code bo2.exe}.
@@ -15,7 +16,9 @@ import java.util.HexFormat;
  */
 final class CaptionSize {
 
-    static final float SCALE = 0.85f;
+    /** Sizes offered to the player, as a percentage of the game's own. */
+    static final List<Integer> SIZES = List.of(50, 60, 70, 80, 85, 90, 100);
+    static final int DEFAULT = 85;
 
     static final int FUNCTION = 0x32fca0;
     static final int COPY = 0x43e8c0;
@@ -34,7 +37,7 @@ final class CaptionSize {
     private CaptionSize() {}
 
     /** Returns the executable with smaller captions, or unchanged if it is not laid out as expected. */
-    static byte[] apply(byte[] exe) {
+    static byte[] apply(byte[] exe, int percent) {
         if (!matches(exe)) {
             return exe;
         }
@@ -50,7 +53,7 @@ final class CaptionSize {
             copied = end;
         }
         out.put(ORIGINAL, copied, ORIGINAL.length - copied);
-        out.putFloat(SCALE);
+        out.putFloat(percent / 100f);
         for (int call : CALLS) {
             out.putInt(call + 1, COPY - (call + 5));
         }

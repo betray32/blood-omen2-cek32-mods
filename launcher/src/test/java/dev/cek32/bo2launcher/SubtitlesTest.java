@@ -36,8 +36,8 @@ class SubtitlesTest {
 
     @Test
     void patchesAndRestoresTheGame() throws IOException {
-        subtitles.enable("es");
-        subtitles.enable("es");
+        subtitles.enable("es", CaptionSize.DEFAULT);
+        subtitles.enable("es", CaptionSize.DEFAULT);
         assertEquals("01AB456789", Files.readString(exe));
         assertEquals("key_01 \"kain\"\r\nYasU?\r\n", Files.readString(text));
         assertTrue(subtitles.isSupported());
@@ -51,7 +51,7 @@ class SubtitlesTest {
         Path settings = Files.createDirectories(temp.resolve("game/DATA")).resolve("Code.big");
         String original = "before" + Subtitles.captionSettings(-0.9f) + "after";
         Files.writeString(settings, original, StandardCharsets.ISO_8859_1);
-        subtitles.enable("es");
+        subtitles.enable("es", CaptionSize.DEFAULT);
         assertEquals("before" + Subtitles.captionSettings(-0.8f) + "after",
                 Files.readString(settings, StandardCharsets.ISO_8859_1));
         subtitles.disable();
@@ -62,7 +62,7 @@ class SubtitlesTest {
     void refusesAnUnknownExecutable() throws IOException {
         Files.writeString(exe, "another version");
         assertFalse(subtitles.isSupported());
-        assertThrows(IOException.class, () -> subtitles.enable("es"));
+        assertThrows(IOException.class, () -> subtitles.enable("es", CaptionSize.DEFAULT));
         assertEquals("another version", Files.readString(exe));
     }
 

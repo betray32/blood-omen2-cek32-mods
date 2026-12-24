@@ -18,18 +18,19 @@
 | Mod | Author | What it does | Tested in game |
 |---|---|---|---|
 | Re-vamped | Classic REbirth | Stops the flickering; borderless, widescreen, frame limit | ✅ |
-| Subtitles *(preview)* | Grupa Polonizacyjna Nosgothica (engine), CEK32 (new lines) | Captions: we are transcribing and translating the game [area by area](#more-subtitles) | ✅ |
+| Subtitles | Grupa Polonizacyjna Nosgothica (engine), CEK32 (new lines) | English and Spanish captions for the story and boss fights ([how to build them](#more-subtitles)) | ✅ |
 | Skip intro logos | CEK32 | Goes straight past the company logos | ✅ |
 | Faster blood drinking | suloku | Drinking takes 1-2 seconds, Kain rarely wipes his mouth | Not yet |
 
 The launcher has three tabs:
 
-- **Mods**: one switch per mod. The subtitles tile also picks their language, English or Spanish.
+- **Mods**: one switch per mod. The subtitles tile also picks their language, English or Spanish, and letter size, with an approximate preview.
 - **Display**: mode, resolution, frame limit, texture filter, VSync, anti-aliasing and motion blur.
 - **Game**: text language (English or the official Spanish), blocking style, volume, mouse inversion, the
   game's own setup window and the game folder.
 
-Voices stay in English. The launcher itself speaks English, Spanish and Portuguese.
+Voices stay in English. The launcher itself speaks English and Spanish; switching it also switches the
+subtitle language, which you can then change on its own.
 
 ## Install
 
@@ -52,6 +53,8 @@ Subtitles show from the start of a new game. For your own header art, put `cover
 `BO2Launcher.exe`.
 
 ## More subtitles
+
+**Status: subtitles work, in English and Spanish.** The story and boss fights are transcribed and translated.
 
 The subtitle engine, and the English text of the opening scene, come from Grupa Polonizacyjna Nosgothica.
 CEK32 is carrying the work on: transcribing the other voice lines and translating them into Spanish.
@@ -85,7 +88,7 @@ Steam's *Verify integrity of game files* also restores the original game files.
 | Option | Change |
 |---|---|
 | Re-vamped | Adds its files to the game folder |
-| Subtitles | Patches `bo2.exe` (keeps `bo2.exe.original`), adds `DATA\texts`, moves the captions in `DATA\Code.big`; captions are drawn at 85% size |
+| Subtitles | Patches `bo2.exe` (keeps `bo2.exe.original`), adds `DATA\texts`, moves the captions in `DATA\Code.big`; captions are drawn smaller, 85% unless you pick another size |
 | Faster blood drinking | Values in the game's `.big` files |
 | Skip intro logos | Three video names in `DATA\game.erg` |
 | Spanish text | Two names in `DATA\Code.big` |
@@ -95,8 +98,7 @@ Steam's *Verify integrity of game files* also restores the original game files.
 
 - Tested on one PC: Windows 11, GeForce RTX 5070, several monitors. Only the primary display is used.
 - Without Re-vamped the image is stretched on widescreen, and exclusive fullscreen flickered on the test PC.
-- Subtitles only accept the known `bo2.exe` (SHA-256 `4abee85a…9ade`, Steam and GOG). The game has about
-  1,400 spoken lines.
+- Subtitles only accept the known `bo2.exe` (SHA-256 `4abee85a…9ade`, Steam and GOG).
 - The game writes the speaker's name beside the last line of a caption, and long speeches show as one block.
 
 ## Credits

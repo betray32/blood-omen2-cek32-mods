@@ -75,7 +75,7 @@ public final class Subtitles {
                 && Arrays.equals(data, r.offset(), r.offset() + r.bytes().length, r.bytes(), 0, r.bytes().length));
     }
 
-    public void enable(String language) throws IOException {
+    public void enable(String language, int captionSize) throws IOException {
         if (!isSupported()) {
             throw new IOException("Subtitles do not support this version of bo2.exe.");
         }
@@ -92,7 +92,7 @@ public final class Subtitles {
         for (Range range : ranges()) {
             System.arraycopy(range.bytes(), 0, data, range.offset(), range.bytes().length);
         }
-        data = CaptionSize.apply(data);
+        data = CaptionSize.apply(data, captionSize);
         if (Arrays.equals(data, current)) {
             return;
         }

@@ -14,7 +14,7 @@ import java.util.Properties;
 /** The launcher's own texts, in the language the player chose. */
 final class Strings {
 
-    static final List<String> LANGUAGES = List.of("en", "es", "pt");
+    static final List<String> LANGUAGES = List.of("en", "es");
 
     private static String language = "en";
     private static Properties texts = load("en");
