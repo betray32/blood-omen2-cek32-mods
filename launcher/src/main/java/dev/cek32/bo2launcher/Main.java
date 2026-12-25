@@ -121,6 +121,8 @@ public final class Main {
                 Boolean.parseBoolean(settings.getProperty("backupSaves", "true")),
                 copies.stream().map(copy -> copy.getFileName().toString().substring(0, 16).replace('.', ':')).toList(),
                 partState(textures, Textures.Part.TEXTURES), partState(textures, Textures.Part.LETTERS),
+                new ButtonPrompts(game.gameDir()).isSupported()
+                        ? Optional.of(promptStyle(settings)) : Optional.empty(),
                 saves.hasSaves() ? Optional.of(saves::export) : Optional.empty());
         SwingUtilities.invokeAndWait(() -> answer.set(
                 new LauncherWindow(setup, CoverArt.load(launcherDir)).ask()));
@@ -163,6 +165,13 @@ public final class Main {
         if (fasterBlood.available()) {
             retuner.setEnabled(choice.mods().contains(GameMod.RETUNER));
         }
+        try {
+            ButtonPrompts.set(game.gameDir(), runner, choice.prompts(), choice.language());
+        } catch (IOException e) {
+            // The game is as it was; without its hints it can still be played.
+            JOptionPane.showMessageDialog(null, Strings.get("prompts.failed") + "\n" + e.getMessage(),
+                    "CEK32 Launcher", JOptionPane.WARNING_MESSAGE);
+        }
         video.backupOnce(videoBackup);
         video.write(modes.get(choices.indexOf(choice.resolution())));
         patch.setEnabled(choice.mods().contains(GameMod.REVAMPED));
@@ -178,6 +187,7 @@ public final class Main {
         settings.setProperty("language", choice.language());
         settings.setProperty("subtitles", choice.subtitles());
         settings.setProperty("captionSize", String.valueOf(choice.captionSize()));
+        settings.setProperty("prompts", choice.prompts().name());
         settings.setProperty("backupSaves", String.valueOf(choice.backupSaves()));
         save(settings, settingsFile);
         if (choice.backupSaves()) {
@@ -240,6 +250,14 @@ public final class Main {
         Files.createDirectories(file.getParent());
         try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
             properties.store(writer, null);
+        }
+    }
+
+    private static ButtonPrompts.Style promptStyle(Properties settings) {
+        try {
+            return ButtonPrompts.Style.valueOf(settings.getProperty("prompts", ""));
+        } catch (IllegalArgumentException unknown) {
+            return ButtonPrompts.Style.ORIGINAL;
         }
     }
 

@@ -27,6 +27,7 @@ final class OriginalGame {
         if (language.isSupported()) {
             language.apply(TextLanguage.ENGLISH);
         }
+        new ButtonPrompts(gameDir).restore();
         new Textures(launcherDir, gameDir).enable(Set.of());
         new Revamped(launcherDir, gameDir).setEnabled(false);
     }

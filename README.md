@@ -31,7 +31,7 @@ The launcher has four tabs:
 
 - **Mods**: one switch per mod. The subtitles tile also picks their language, English or Spanish, and letter size, with a preview in the game's own letters.
 - **Display**: mode, resolution, frame limit, texture filter, VSync, anti-aliasing and motion blur.
-- **Game**: text language (English or the official Spanish), blocking style, volume, mouse inversion, the
+- **Game**: text language (English or the official Spanish), [button hints](#button-hints), blocking style, volume, mouse inversion, the
   game's own setup window, the game folder, and your saves: automatic copies, restoring one, or exporting them
   to any folder.
 - **Textures** (experimental, off by default): two separate switches, one for sharper textures and one for
@@ -84,11 +84,26 @@ Each argument is an area (`sl` is the Slums); list only the ones you want. `tran
 and `make_cnv.py` needs your translation in `work\es.txt` (one `key|text` per line). The result goes to
 `subtitles\local`, which is never committed; build the launcher again to install it.
 
+## Button hints
+
+While you play, the game shows hints such as "press jump to jump". They were never translated, and on PC most of
+them name the action instead of the button. **Game → Button hints** changes that:
+
+| Choice | Hints show |
+|---|---|
+| As in the game (default) | The original hints, untouched |
+| My controller | Your controller's own buttons, checked each time you play; words if the game uses the keyboard |
+| Xbox / PlayStation | The buttons of that controller |
+| Words | The names of the actions |
+
+They follow the text language, so Spanish also translates them, and the buttons are the ones you set in the game's
+controls page. Every replaced byte is kept and put back with **As in the game**. New: still to be checked in game.
+
 ## Sharper textures and letters
 
 Experimental, and separate from the mods. `native/textures.c` is a small `d3d9.dll` that Re-vamped loads: it
 recognises the game's textures and draws yours instead, without changing any game file. Sharper
-textures are confirmed in game in the opening levels; Kain, the weapons, the letters and the other areas are made but still to be checked.
+textures and letters are confirmed in game in the opening levels; Kain, the weapons and the other areas are made but still to be checked.
 
 | Original | Sharper |
 |---|---|
@@ -105,11 +120,13 @@ The textures belong to the game's owners, so you make them from your own copy. Y
     python tools\textures\upscale.py extract "<game>\DATA" work
     realesrgan-ncnn-vulkan -i work\in -o work\out -n realesrgan-x4plus -s 4
     python tools\textures\upscale.py pack work textures\local\cek32-textures
+    python tools\textures\upscale.py skies "<game>\DATA" textures\local\cek32-textures
     python tools\textures\upscale.py font "<game>\DATA" textures\local\cek32-letters
 
-The last line sharpens the game's font: its letters are redrawn at twice the resolution, with the same style and
-size on screen. It does not use the model. Textures
-the model makes worse, and the frames of animated water, keep the original. Build the launcher again to install them.
+The last line sharpens the game's font: its letters are redrawn at three times the resolution, with the same style and
+size on screen, and the controller buttons are drawn anew. It does not use the model. Neither do
+animated water, the skies and the textures the model makes worse: those get a plain sharpening that adds no new
+detail. Pictures under 32 pixels, such as glows, keep the original. Build the launcher again to install them.
 
 ## Uninstall
 
@@ -128,6 +145,7 @@ Steam's *Verify integrity of game files* also restores the original game files.
 | Faster blood drinking | Values in the game's `.big` files |
 | Skip intro logos | Three video names in `DATA\game.erg` |
 | Spanish text | Two names in `DATA\Code.big` |
+| Button hints | Texts in the levels' `.big` files and the button pictures in `DATA\Code.big`; keeps the originals in `DATA\cek32-hints.bin` |
 | Sharper textures or letters | Adds `d3d9.dll` and a `cek32-textures` folder, with a note of where the images are, to the game folder |
 | Back up saves | Copies `Documents\Blood Omen 2` to `%LOCALAPPDATA%\BO2Launcher\saves` before and after playing; keeps the last 20 different copies |
 | Display and game settings | `HKCU\Software\Crystal Dynamics\Blood Omen 2` |

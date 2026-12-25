@@ -62,12 +62,13 @@ public final class LauncherWindow {
         Path to(Path folder) throws IOException;
     }
 
-    /** What the window starts with; there is no export without saves. */
+    /** What the window starts with; there is no export without saves, nor prompts in an unknown game. */
     public record Setup(List<Resolution> resolutions, Resolution selected, Resolution desktop,
                         ScreenStyle style, List<String> languages, String language, String subtitles,
                         int captionSize, Map<GameMod, Toggle> mods, Map<GameOption, Integer> options,
                         boolean originalSetup, String gameFolder, boolean backupSaves,
                         List<String> saveCopies, Toggle textures, Toggle letters,
+                        Optional<ButtonPrompts.Style> prompts,
                         Optional<SaveExport> export) {}
 
     /** What the player asked for when the window closed. */
@@ -75,7 +76,7 @@ public final class LauncherWindow {
 
     public record Choice(Resolution resolution, String language, String subtitles, int captionSize,
                          boolean originalSetup, ScreenStyle style, Set<GameMod> mods, Map<GameOption, Integer> options,
-                         boolean backupSaves, Set<Textures.Part> sharper, Action action, int saveCopy) {}
+                         boolean backupSaves, Set<Textures.Part> sharper, ButtonPrompts.Style prompts, Action action, int saveCopy) {}
 
     private final JDialog dialog = new JDialog((JDialog) null, "Blood Omen 2 — CEK32 Launcher", true);
     private final BufferedImage cover;
@@ -89,6 +90,7 @@ public final class LauncherWindow {
     private JComboBox<String> framerate;
     private JComboBox<String> filtering;
     private JComboBox<String> blocking;
+    private JComboBox<ButtonPrompts.Style> prompts;
     private JCheckBox revamped;
     private JCheckBox vsync;
     private JCheckBox antialias;
@@ -122,6 +124,10 @@ public final class LauncherWindow {
         filtering = combo(Strings.get("filter.0"), Strings.get("filter.1"), Strings.get("filter.2"),
                 Strings.get("filter.3"));
         blocking = combo(Strings.get("blocking.0"), Strings.get("blocking.1"));
+        prompts = Theme.style(new JComboBox<>(ButtonPrompts.Style.values()));
+        prompts.setToolTipText(Strings.get("prompts.details"));
+        prompts.setEnabled(initial.prompts().isPresent());
+        prompts.setSelectedItem(initial.prompts().orElse(ButtonPrompts.Style.ORIGINAL));
         vsync = toggle(Strings.get("display.vsync"));
         antialias = toggle(Strings.get("display.antialias"));
         motionBlur = toggle(Strings.get("display.motionblur"));
@@ -195,7 +201,8 @@ public final class LauncherWindow {
                         row("display.framerate", framerate), row("display.filter", filtering)),
                 column(vsync, antialias, motionBlur)));
         JComponent gamePage = card(columns(
-                column(row("game.text", languages), row("game.blocking", blocking),
+                column(row("game.text", languages), row("game.prompts", prompts),
+                        row("game.blocking", blocking),
                         row("game.music", music), row("game.effects", effects)),
                 column(invertMouse, backupSaves, originalSetup, folder(), restore())));
 
@@ -253,7 +260,8 @@ public final class LauncherWindow {
                     states, options,
                     now.originalSetup(), initial.gameFolder(), now.backupSaves(), initial.saveCopies(),
                     new Toggle(initial.textures().available(), textures.isSelected()),
-                    new Toggle(initial.letters().available(), letters.isSelected()), initial.export()));
+                    new Toggle(initial.letters().available(), letters.isSelected()),
+                    initial.prompts().map(style -> now.prompts()), initial.export()));
         });
     }
 
@@ -275,7 +283,7 @@ public final class LauncherWindow {
                 ((Language) subtitles.getSelectedItem()).code(),
                 CaptionSize.SIZES.get(captionSize.getSelectedIndex()), originalSetup.isSelected(),
                 (ScreenStyle) styles.getSelectedItem(), selectedMods(), options,
-                backupSaves.isSelected(), sharper(), action, saveCopy);
+                backupSaves.isSelected(), sharper(), (ButtonPrompts.Style) prompts.getSelectedItem(), action, saveCopy);
     }
 
     private Set<Textures.Part> sharper() {

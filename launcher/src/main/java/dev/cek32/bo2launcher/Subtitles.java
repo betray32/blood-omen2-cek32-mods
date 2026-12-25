@@ -160,6 +160,19 @@ public final class Subtitles {
         return out.toString().getBytes(StandardCharsets.US_ASCII);
     }
 
+    /** The same for a text inside the game's archives, where @, \\ and 0 have a meaning. */
+    static byte[] encodeText(String text) throws IOException {
+        StringBuilder out = new StringBuilder();
+        for (char c : text.toLowerCase(Locale.ROOT).toCharArray()) {
+            int accent = ACCENTED.indexOf(c);
+            if (accent < 0 && PLAIN.indexOf(c) < 0 && "@\\\0".indexOf(c) < 0) {
+                throw new IOException("The game font cannot draw '" + c + "'");
+            }
+            out.append(accent >= 0 ? CODES.charAt(accent) : c);
+        }
+        return out.toString().getBytes(StandardCharsets.US_ASCII);
+    }
+
     /** Writes beside the game first, so an interrupted write cannot leave a broken bo2.exe. */
     private void replaceExe(byte[] data) throws IOException {
         Path temporary = exe.resolveSibling("bo2.exe.new");

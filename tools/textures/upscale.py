@@ -20,6 +20,16 @@ import numpy as np
 PAD = 16  # Textures repeat, so each one is enlarged with a border of itself to keep the seams invisible.
 SCALE = 4
 LETTER_EDGE = 0.45  # How much of a pixel a letter must cover to count; lower makes the letters bolder.
+LETTER_SCALE = 3
+
+# Pictures of the buttons, made by Buttons.java, and their places in the font: x, y and width.
+GAME_BUTTONS = Path(__file__).parents[2] / "launcher/src/main/resources/dev/cek32/bo2launcher/buttons.png"
+SHARP_BUTTONS = Path(__file__).with_name("buttons-3x.png")
+SLOTS = ((126, 84, 20), (147, 84, 20), (105, 84, 20), (84, 84, 20),
+         (168, 84, 31), (21, 105, 31), (210, 84, 31), (63, 105, 31))
+XBOX = [(i, *slot) for i, slot in enumerate(SLOTS)]
+PLAYSTATION = [(i + 8, *slot) for i, slot in enumerate(SLOTS)]
+STEAM = PLAYSTATION[:6] + [(16, *SLOTS[6]), (17, *SLOTS[7])]
 
 
 def fnv(data):
@@ -155,13 +165,31 @@ def cubic(image, scale):
 
 
 def sharpen_letters(pixels):
-    """Twice the size, with the outline redrawn: the soft edge is found eight times finer, then made crisp."""
-    alpha = cubic(pixels[..., 3] / 255.0, 8)
-    alpha = np.clip((alpha - LETTER_EDGE) * 4 + 0.5, 0, 1)
-    size = pixels.shape[0] * 2
-    result = cubic(pixels.astype(np.float64), 2)
+    """The outline is redrawn: the soft edge is found four times finer than the result, then made crisp."""
+    alpha = cubic(pixels[..., 3] / 255.0, LETTER_SCALE * 4)
+    alpha = np.clip((alpha - LETTER_EDGE) * LETTER_SCALE * 2 + 0.5, 0, 1)
+    size = pixels.shape[0] * LETTER_SCALE
+    result = cubic(pixels.astype(np.float64), LETTER_SCALE)
     result[..., 3] = alpha.reshape(size, 4, size, 4).mean((1, 3)) * 255
     return np.rint(np.clip(result, 0, 255)).astype(np.uint8)
+
+
+def put_buttons(image, pictures, scale, slots):
+    """The same as ButtonIcons in the launcher; slots are (picture, x, y, width)."""
+    pictures = read_png(pictures, "rgba")[..., [2, 1, 0, 3]]
+    for picture, x, y, width in slots:
+        cell = pictures[:, picture * 28 * scale:(picture + 1) * 28 * scale]
+        cell = np.pad(cell, ((0, 0), (0, 3 * scale), (0, 0)))[:, :width * scale]
+        image[y * scale:(y + 20) * scale, x * scale:(x + width) * scale] = cell
+
+
+def write_plain(target, original, sharp):
+    """Uncompressed and without smaller copies: the game would mix them in and blur the letters again."""
+    side = sharp.shape[0]
+    head = (struct.pack("<4s7I44x", b"DDS ", 124, 0x100F, side, side, side * 4, 0, 1)
+            + struct.pack("<8I", 32, 0x41, 0, 32, 0xFF0000, 0xFF00, 0xFF, 0xFF000000)
+            + struct.pack("<5I", 0x1000, 0, 0, 0, 0))
+    (target / f"{fnv(original.tobytes()):016x}_256x256.dds").write_bytes(head + sharp.tobytes())
 
 
 def font(data, target):
@@ -176,20 +204,18 @@ def font(data, target):
         if at < 0:
             print("no letters in", archive)
             continue
-        first = content[at + 128:at + 128 + 256 * 256 * 4]
-        level = sharpen_letters(np.frombuffer(first, np.uint8).reshape(256, 256, 4))
-        side, body, levels = level.shape[0], b"", 0
-        while True:
-            body += level.tobytes()
-            levels += 1
-            size = level.shape[0] // 2
-            if not size:
-                break
-            level = np.rint(level.reshape(size, 2, size, 2, 4).mean((1, 3))).astype(np.uint8)
-        head = (struct.pack("<4s7I44x", b"DDS ", 124, 0x2100F, side, side, side * 4, 0, levels)
-                + struct.pack("<8I", 32, 0x41, 0, 32, 0xFF0000, 0xFF00, 0xFF, 0xFF000000)
-                + struct.pack("<5I", 0x401008, 0, 0, 0, 0))
-        (target / f"{fnv(first):016x}_256x256.dds").write_bytes(head + body)
+        first = np.frombuffer(content[at + 128:at + 128 + 256 * 256 * 4], np.uint8).reshape(256, 256, 4)
+        if archive == "precode.big":
+            write_plain(target, first, sharpen_letters(first))
+            continue
+        # The launcher puts other buttons in this one, so there is a version for each controller.
+        # It has them upside down.
+        for slots in PLAYSTATION, STEAM, XBOX:
+            seen, sharp = first[::-1].copy(), sharpen_letters(first)[::-1].copy()
+            if slots is not PLAYSTATION:
+                put_buttons(seen, GAME_BUTTONS, 1, slots if slots is XBOX else STEAM[6:])
+            put_buttons(sharp, SHARP_BUTTONS, LETTER_SCALE, slots)
+            write_plain(target, seen[::-1], sharp[::-1])
         print("letters of", archive)
 
 
@@ -205,9 +231,9 @@ def write_png(path, image):
                      + chunk(b"IDAT", zlib.compress(rows, 6)) + chunk(b"IEND", b""))
 
 
-def read_png(path):
+def read_png(path, colors="rgb24"):
     with av.open(str(path)) as file:
-        return next(file.decode(video=0)).to_ndarray(format="rgb24")
+        return next(file.decode(video=0)).to_ndarray(format=colors)
 
 
 def enlarge(image, scale):
@@ -243,6 +269,23 @@ def extract(data, work, levels):
             write_png(work / "in" / (name + ".png"), np.pad(image, ((PAD, PAD), (PAD, PAD), (0, 0)), "wrap")[..., :3])
     (work / "textures.json").write_text(json.dumps(found, indent=1))
     print(len(found), "textures")
+
+
+def gentle(original):
+    """Crisper without inventing anything: smooth curves, then clearer edges that never pass their surroundings.
+
+    The same picture always gives the same result, so animated textures do not flicker.
+    """
+    around = np.pad(original.astype(np.float32), ((4, 4), (4, 4), (0, 0)), "wrap")
+    smooth = cubic(around, SCALE)
+    near = [np.roll(around, (y, x), (0, 1)) for y in (-1, 0, 1) for x in (-1, 0, 1)]
+    low, high = (limit(near, axis=0).repeat(SCALE, 0).repeat(SCALE, 1) for limit in (np.min, np.max))
+    soft = smooth
+    for axis in (0, 1):
+        soft = sum(np.roll(soft, step, axis) for step in range(-SCALE, SCALE + 1)) / (2 * SCALE + 1)
+    result = np.clip(smooth + 0.9 * (smooth - soft), low, high)
+    edge = 4 * SCALE
+    return np.rint(np.clip(result[edge:-edge, edge:-edge], 0, 255)).astype(np.uint8)
 
 
 def improve(original, sharp):
@@ -293,23 +336,43 @@ def animations(work, names):
 
 
 def pack_one(job):
-    raw, sharp, target = job
-    original, sharp = np.load(raw), read_png(sharp)
-    if not faithful(original, sharp):
-        return 0
-    target.write_bytes(dds(improve(original, sharp)))
-    return 1
+    raw, sharp, target, moves = job
+    original = np.load(raw)
+    if not moves and sharp.exists():
+        sharp = read_png(sharp)
+        if faithful(original, sharp):
+            target.write_bytes(dds(improve(original, sharp)))
+            return 1
+    target.write_bytes(dds(gentle(original)))
+    return 0
 
 
 def pack(work, target):
     target.mkdir(parents=True, exist_ok=True)
     names = json.loads((work / "textures.json").read_text())
     still = animations(work, names)
-    jobs = [(work / "raw" / (name + ".npy"), work / "out" / (name + ".png"), target / (name + ".dds"))
-            for name in names if name not in still and (work / "out" / (name + ".png")).exists()]
+    jobs = [(work / "raw" / (name + ".npy"), work / "out" / (name + ".png"), target / (name + ".dds"), name in still)
+            for name in names]
     with Pool(6) as pool:
         packed = sum(pool.map(pack_one, jobs, 4))
-    print(packed, "of", len(names), "textures packed; the rest keep the original")
+    print(packed, "textures made with the model and", len(names) - packed, "without it")
+
+
+def skies(data, target):
+    """The only large pictures the game keeps uncompressed, besides its letters."""
+    done = set()
+    for archive in sorted(data.glob("*.big")):
+        content = archive.read_bytes()
+        at = content.find(b"DDS ")
+        while at >= 0:
+            header = struct.unpack_from("<2I", content, at + 12) + struct.unpack_from("<I", content, at + 88)
+            if header == (256, 256, 32) and archive.name.lower() not in ("code.big", "precode.big"):
+                first = np.frombuffer(content[at + 128:at + 128 + 256 * 256 * 4], np.uint8).reshape(256, 256, 4)
+                if first.tobytes() not in done:
+                    done.add(first.tobytes())
+                    write_plain(target, first, gentle(first))
+            at = content.find(b"DDS ", at + 4)
+    print(len(done), "skies")
 
 
 if __name__ == "__main__":
@@ -317,5 +380,7 @@ if __name__ == "__main__":
         extract(Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4:])
     elif sys.argv[1] == "font":
         font(Path(sys.argv[2]), Path(sys.argv[3]))
+    elif sys.argv[1] == "skies":
+        skies(Path(sys.argv[2]), Path(sys.argv[3]))
     else:
         pack(Path(sys.argv[2]), Path(sys.argv[3]))

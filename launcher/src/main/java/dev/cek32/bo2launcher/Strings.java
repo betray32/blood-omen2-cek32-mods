@@ -42,7 +42,11 @@ final class Strings {
     }
 
     static Properties load(String code) {
-        try (InputStream in = Strings.class.getResourceAsStream("strings_" + code + ".properties");
+        return loadFile("strings_" + code + ".properties");
+    }
+
+    static Properties loadFile(String name) {
+        try (InputStream in = Strings.class.getResourceAsStream(name);
              Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
             Properties properties = new Properties();
             properties.load(reader);
