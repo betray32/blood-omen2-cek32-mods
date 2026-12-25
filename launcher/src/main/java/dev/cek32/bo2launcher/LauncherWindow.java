@@ -21,16 +21,15 @@ import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
-import java.awt.RenderingHints;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -69,7 +68,7 @@ public final class LauncherWindow {
                          boolean backupSaves, boolean textures, Action action, int saveCopy) {}
 
     private final JDialog dialog = new JDialog((JDialog) null, "Blood Omen 2 — CEK32 Launcher", true);
-    private final Optional<BufferedImage> cover;
+    private final BufferedImage cover;
     private final Map<GameMod, JCheckBox> mods = new EnumMap<>(GameMod.class);
     private Setup initial;
     private JComboBox<ScreenStyle> styles;
@@ -80,7 +79,6 @@ public final class LauncherWindow {
     private JComboBox<String> framerate;
     private JComboBox<String> filtering;
     private JComboBox<String> blocking;
-    private JLabel modCount;
     private JCheckBox revamped;
     private JCheckBox vsync;
     private JCheckBox antialias;
@@ -94,7 +92,7 @@ public final class LauncherWindow {
     private Choice choice;
     private int tab;
 
-    public LauncherWindow(Setup setup, Optional<BufferedImage> cover) {
+    public LauncherWindow(Setup setup, BufferedImage cover) {
         this.cover = cover;
         Theme.styleToolTips();
         dialog.setIconImages(AppIcon.images());
@@ -113,7 +111,6 @@ public final class LauncherWindow {
         filtering = combo(Strings.get("filter.0"), Strings.get("filter.1"), Strings.get("filter.2"),
                 Strings.get("filter.3"));
         blocking = combo(Strings.get("blocking.0"), Strings.get("blocking.1"));
-        modCount = Theme.text(new JLabel(), Theme.MUTED);
         vsync = toggle(Strings.get("display.vsync"));
         antialias = toggle(Strings.get("display.antialias"));
         motionBlur = toggle(Strings.get("display.motionblur"));
@@ -164,7 +161,7 @@ public final class LauncherWindow {
         JCheckBox captions = mods.get(GameMod.SUBTITLES);
         subtitles.setEnabled(captions.isSelected());
         captionSize.setEnabled(captions.isSelected());
-        CaptionPreview preview = new CaptionPreview();
+        CaptionPreview preview = new CaptionPreview(GameFont.load(Path.of(initial.gameFolder())));
         Runnable showPreview = () -> preview.show(CaptionSize.SIZES.get(captionSize.getSelectedIndex()),
                 ((Language) subtitles.getSelectedItem()).code(), captions.isSelected());
         captions.addItemListener(e -> {
@@ -178,28 +175,32 @@ public final class LauncherWindow {
         languages.addActionListener(e -> Spinner.during(dialog, () -> {}));
         subtitles.addActionListener(e -> Spinner.during(dialog, () -> {}));
 
-        JComponent modsPage = card(Strings.get("card.mods"), modCount, modList, preview);
-        JComponent displayPage = card(null, null, columns(
+        JComponent modsPage = card(modList, preview);
+        JComponent displayPage = card(columns(
                 column(row("display.mode", styles), row("display.resolution", resolutions),
                         row("display.framerate", framerate), row("display.filter", filtering)),
                 column(vsync, antialias, motionBlur)));
-        JComponent gamePage = card(null, null, columns(
+        JComponent gamePage = card(columns(
                 column(row("game.text", languages), row("game.blocking", blocking),
                         row("game.music", music), row("game.effects", effects)),
                 column(invertMouse, backupSaves, originalSetup, folder(), restore())));
 
         // On its own page: it is still being tried out, unlike the mods.
-        JLabel about = Theme.text(new JLabel("<html><body style='width:560px'>"
+        JLabel about = Theme.text(new JLabel("<html><body style='width:470px'>"
                 + Strings.get(initial.textures().available() ? "textures.text" : "textures.none") + "</body></html>"),
                 Theme.MUTED);
-        JComponent texturesPage = card(null, null, textures, about);
+        JComponent texturesPage = card(textures, about);
 
         JPanel root = new JPanel(new BorderLayout());
         root.setBackground(Theme.BACKGROUND);
-        root.add(banner(cover), BorderLayout.NORTH);
-        root.add(tabs(modsPage, displayPage, gamePage, texturesPage,
-                card(null, null, AboutPage.create())), BorderLayout.CENTER);
-        root.add(footer(), BorderLayout.SOUTH);
+        JPanel options = new JPanel(new BorderLayout());
+        options.setOpaque(false);
+        options.setBorder(BorderFactory.createEmptyBorder(20, 14, 20, 24));
+        options.add(header(), BorderLayout.NORTH);
+        options.add(tabs(modsPage, displayPage, gamePage, texturesPage), BorderLayout.CENTER);
+        options.add(footer(), BorderLayout.SOUTH);
+        root.add(new ArtPanel(cover, 360), BorderLayout.WEST);
+        root.add(options, BorderLayout.CENTER);
         dialog.setContentPane(root);
         dialog.pack();
     }
@@ -274,7 +275,8 @@ public final class LauncherWindow {
     /** One switch per mod. The list scrolls, so the pack can grow without growing the window. */
     private JComponent modList() {
         mods.clear();
-        JPanel list = new JPanel(new GridLayout(0, 2, 12, 4));
+        JPanel list = new JPanel();
+        list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
         list.setOpaque(false);
         for (GameMod mod : GameMod.values()) {
             Toggle state = initial.mods().getOrDefault(mod, new Toggle(false, false));
@@ -282,22 +284,16 @@ public final class LauncherWindow {
             box.setFont(Theme.BODY.deriveFont(Font.BOLD, 14f));
             box.setEnabled(state.available());
             box.setSelected(state.selected());
-            box.addItemListener(e -> countMods());
             mods.put(mod, box);
             list.add(modRow(mod, box, mod == GameMod.SUBTITLES ? subtitles : null,
                     mod == GameMod.SUBTITLES ? captionSize : null));
         }
-        countMods();
-        return Theme.scroll(list, new Dimension(1010, 282));
-    }
-
-    private void countMods() {
-        modCount.setText(Strings.get("mods.count", selectedMods().size(), GameMod.values().length));
+        return Theme.scroll(list, new Dimension(660, 310));
     }
 
     private static JComponent modRow(GameMod mod, JCheckBox box, JComboBox<?> choice, JComboBox<?> size) {
         String summary = box.isEnabled() ? mod.summary() : Strings.get("mods.unavailable");
-        JLabel text = Theme.text(new JLabel("<html><body style='width:300px'>" + summary + "</body></html>"),
+        JLabel text = Theme.text(new JLabel("<html><body style='width:440px'>" + summary + "</body></html>"),
                 Theme.TEXT);
         text.setFont(Theme.BODY.deriveFont(12f));
         text.setVerticalAlignment(JLabel.TOP);
@@ -306,7 +302,7 @@ public final class LauncherWindow {
         JPanel labels = new JPanel(new BorderLayout(0, 2));
         labels.setOpaque(false);
         // Lines up with the mod name, after the switch.
-        labels.setBorder(BorderFactory.createEmptyBorder(0, 48, 0, 0));
+        labels.setBorder(BorderFactory.createEmptyBorder(0, 52, 0, 0));
         labels.add(text, BorderLayout.CENTER);
         if (choice != null) {
             JPanel pick = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
@@ -466,7 +462,7 @@ public final class LauncherWindow {
         return row;
     }
 
-    private static JComponent card(String title, JLabel note, JComponent... rows) {
+    private static JComponent card(JComponent... rows) {
         JPanel card = new JPanel(new GridBagLayout()) {
             @Override
             protected void paintComponent(Graphics graphics) {
@@ -479,21 +475,6 @@ public final class LauncherWindow {
         c.gridx = 0;
         c.weightx = 1;
         c.fill = GridBagConstraints.HORIZONTAL;
-        c.insets = new Insets(0, 0, 6, 0);
-        JLabel name = Theme.text(new JLabel(title), Theme.TEXT);
-        name.setFont(Theme.BODY.deriveFont(Font.BOLD, 12f));
-        JPanel heading = new JPanel(new BorderLayout());
-        heading.setOpaque(false);
-        heading.add(name, BorderLayout.WEST);
-        if (note != null) {
-            note.setFont(Theme.BODY.deriveFont(12f));
-            heading.add(note, BorderLayout.EAST);
-        }
-        heading.setBorder(BorderFactory.createMatteBorder(0, 0, 2, 0, Theme.ACCENT));
-        // The display and game pages are already named by their tab.
-        if (title != null) {
-            card.add(heading, c);
-        }
         c.insets = new Insets(4, 0, 4, 0);
         for (JComponent row : rows) {
             card.add(row, c);
@@ -503,25 +484,19 @@ public final class LauncherWindow {
         return card;
     }
 
-    /**
-     * One big play button under the middle column. Closing the window or pressing Escape leaves.
-     * Steam shows its overlay message in the bottom right corner, so nothing goes there.
-     */
     /** One page at a time, chosen with the buttons above it. */
     private JComponent tabs(JComponent... pages) {
         CardLayout layout = new CardLayout();
         JPanel holder = new JPanel(layout);
         holder.setOpaque(false);
-        JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         bar.setOpaque(false);
         ButtonGroup group = new ButtonGroup();
-        String[] names = {"card.mods", "card.display", "card.game", "card.textures", "card.about"};
+        String[] names = {"card.mods", "card.display", "card.game", "card.textures"};
         for (int i = 0; i < pages.length; i++) {
             int index = i;
             holder.add(pages[i], names[i]);
-            JToggleButton button = Theme.chip(Strings.get(names[i]));
-            button.setFont(Theme.BODY.deriveFont(Font.BOLD, 13f));
-            button.setPreferredSize(new Dimension(150, 34));
+            JToggleButton button = Theme.tab(Strings.get(names[i]));
             button.setSelected(i == tab);
             button.addActionListener(e -> {
                 tab = index;
@@ -531,17 +506,16 @@ public final class LauncherWindow {
             bar.add(button);
         }
         layout.show(holder, names[tab]);
-        bar.setBorder(BorderFactory.createEmptyBorder(0, -8, 10, 0));
-        JPanel tabs = new JPanel(new BorderLayout());
+        bar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.EDGE));
+        JPanel tabs = new JPanel(new BorderLayout(0, 12));
         tabs.setOpaque(false);
-        tabs.setBorder(BorderFactory.createEmptyBorder(0, 20, 4, 20));
         tabs.add(bar, BorderLayout.NORTH);
         tabs.add(holder, BorderLayout.CENTER);
         return tabs;
     }
 
     private static JComponent columns(JComponent left, JComponent right) {
-        JPanel columns = new JPanel(new GridLayout(1, 2, 60, 0));
+        JPanel columns = new JPanel(new GridLayout(1, 2, 36, 0));
         columns.setOpaque(false);
         columns.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
         columns.add(left);
@@ -565,6 +539,10 @@ public final class LauncherWindow {
         return column;
     }
 
+    /**
+     * One big play button. Closing the window or pressing Escape leaves.
+     * Steam shows its overlay message in the bottom right corner, so nothing goes there.
+     */
     private JComponent footer() {
         JButton play = Theme.playButton(Strings.get("play"));
         play.setIcon(Theme.triangle(Theme.TEXT, true));
@@ -574,60 +552,48 @@ public final class LauncherWindow {
         dialog.getRootPane().setDefaultButton(play);
 
         Theme.text(originalSetup, Theme.TEXT);
-        JPanel footer = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         footer.setOpaque(false);
-        footer.setBorder(BorderFactory.createEmptyBorder(12, 20, 16, 20));
+        footer.setBorder(BorderFactory.createEmptyBorder(16, 0, 0, 0));
         footer.add(play);
         return footer;
     }
 
-    private JComponent languageSwitcher() {
-        JPanel chips = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 12));
-        chips.setOpaque(false);
+    private void languageSwitcher(JPanel tools) {
         ButtonGroup group = new ButtonGroup();
         for (String code : Strings.LANGUAGES) {
             JToggleButton chip = Theme.chip(code.toUpperCase(Locale.ROOT));
             chip.setSelected(code.equals(Strings.language()));
             chip.addActionListener(e -> translate(code));
             group.add(chip);
-            chips.add(chip);
+            tools.add(chip);
         }
-        chips.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));
-        return chips;
     }
 
-    private JComponent banner(Optional<BufferedImage> cover) {
-        JComponent banner = new JComponent() {
-            @Override
-            protected void paintComponent(Graphics graphics) {
-                Graphics2D g = (Graphics2D) graphics.create();
-                g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
-                        RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-                if (cover.isPresent()) {
-                    BufferedImage image = cover.get();
-                    double scale = Math.max((double) getWidth() / image.getWidth(),
-                            (double) getHeight() / image.getHeight());
-                    int w = (int) Math.ceil(image.getWidth() * scale);
-                    int h = (int) Math.ceil(image.getHeight() * scale);
-                    g.drawImage(image, (getWidth() - w) / 2, (getHeight() - h) / 2, w, h, null);
-                } else {
-                    g.setPaint(new GradientPaint(0, 0, new Color(90, 8, 12), 0, getHeight(), Theme.BACKGROUND));
-                    g.fillRect(0, 0, getWidth(), getHeight());
-                    g.setColor(Theme.TEXT);
-                    g.setFont(new Font(Font.SERIF, Font.BOLD, 42));
-                    String title = "BLOOD OMEN 2";
-                    g.drawString(title, (getWidth() - g.getFontMetrics().stringWidth(title)) / 2,
-                            getHeight() / 2);
-                }
-                g.setPaint(new GradientPaint(0, getHeight() - 70, new Color(14, 12, 16, 0),
-                        0, getHeight(), Theme.BACKGROUND));
-                g.fillRect(0, getHeight() - 70, getWidth(), 70);
-                g.dispose();
-            }
-        };
-        banner.setPreferredSize(new Dimension(1088, 210));
-        banner.setLayout(new BorderLayout());
-        banner.add(languageSwitcher(), BorderLayout.NORTH);
-        return banner;
+    /** The name of the game, and on the right what is about the launcher itself. */
+    private JComponent header() {
+        JLabel title = Theme.text(new JLabel("BLOOD OMEN 2"), Theme.TEXT);
+        title.setFont(new Font(Font.SERIF, Font.BOLD, 28));
+        JLabel pack = Theme.text(new JLabel("CEK32 MODS"), Theme.LINK);
+        pack.setFont(Theme.BODY.deriveFont(Font.BOLD, 12f));
+        JPanel names = new JPanel(new BorderLayout());
+        names.setOpaque(false);
+        names.add(title, BorderLayout.NORTH);
+        names.add(pack, BorderLayout.SOUTH);
+
+        JButton about = Theme.link(Strings.get("card.about"));
+        about.addActionListener(e -> new AboutDialog(dialog).show());
+        JPanel tools = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        tools.setOpaque(false);
+        tools.add(about);
+        tools.add(Box.createHorizontalStrut(10));
+        languageSwitcher(tools);
+
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
+        header.setBorder(BorderFactory.createEmptyBorder(0, 0, 14, 0));
+        header.add(names, BorderLayout.WEST);
+        header.add(tools, BorderLayout.EAST);
+        return header;
     }
 }

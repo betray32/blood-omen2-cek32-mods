@@ -3,54 +3,33 @@ package dev.cek32.bo2launcher;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Optional;
-import java.util.stream.Stream;
 
-/**
- * Finds the game image on the player's machine. No artwork is shipped in the repo:
- * a cover.jpg/png next to the launcher wins, otherwise Steam's own library cache is used.
- */
+/** The picture beside the options: a cover.jpg/png next to the launcher wins, otherwise the bundled one. */
 public final class CoverArt {
-
-    private static final String APP_ID = "242960";
 
     private CoverArt() {}
 
-    public static Optional<BufferedImage> load(Path launcherDir, Optional<Path> steamDir) {
-        return find(launcherDir, steamDir).flatMap(file -> {
-            try {
-                return Optional.ofNullable(ImageIO.read(file.toFile()));
-            } catch (IOException e) {
-                return Optional.empty();
-            }
-        });
-    }
-
-    static Optional<Path> find(Path launcherDir, Optional<Path> steamDir) {
+    public static BufferedImage load(Path launcherDir) {
         for (String name : new String[] {"cover.jpg", "cover.png"}) {
             Path custom = launcherDir.resolve(name);
             if (Files.isRegularFile(custom)) {
-                return Optional.of(custom);
+                try {
+                    BufferedImage image = ImageIO.read(custom.toFile());
+                    if (image != null) {
+                        return image;
+                    }
+                } catch (IOException e) {
+                    // Not a readable picture: the bundled one is used.
+                }
             }
         }
-        if (steamDir.isEmpty()) {
-            return Optional.empty();
-        }
-        Path cache = steamDir.get().resolve("appcache").resolve("librarycache");
-        Path legacy = cache.resolve(APP_ID + "_library_hero.jpg");
-        if (Files.isRegularFile(legacy)) {
-            return Optional.of(legacy);
-        }
-        Path appCache = cache.resolve(APP_ID);
-        if (!Files.isDirectory(appCache)) {
-            return Optional.empty();
-        }
-        try (Stream<Path> files = Files.walk(appCache, 2)) {
-            return files.filter(f -> f.getFileName().toString().equals("library_hero.jpg")).findFirst();
+        try (InputStream bundled = CoverArt.class.getResourceAsStream("art.jpg")) {
+            return ImageIO.read(bundled);
         } catch (IOException e) {
-            return Optional.empty();
+            throw new IllegalStateException("The launcher's picture is missing", e);
         }
     }
 }

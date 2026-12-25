@@ -7,6 +7,7 @@
  * it is what gets drawn. No game file is changed.
  *
  * File names are <hash>_<width>x<height>.dds: FNV-1a 64 of the original's first level, and its size.
+ * The textures can be somewhere else: "cek32-textures\source.txt" then holds that folder, in UTF-8.
  * If "cek32-textures\log.txt" exists, what happens is written to it.
  */
 #define WIN32_LEAN_AND_MEAN
@@ -62,6 +63,20 @@ static void readFolder(void) {
     strcpy(slash ? slash + 1 : folder, "cek32-textures");
     snprintf(path, sizeof path, "%s\\log.txt", folder);
     if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) logFile = fopen(path, "w");
+
+    snprintf(path, sizeof path, "%s\\source.txt", folder);
+    FILE *source = fopen(path, "rb");
+    if (source) {
+        char text[MAX_PATH * 3 + 1];
+        wchar_t wide[MAX_PATH], brief[MAX_PATH];
+        text[fread(text, 1, sizeof text - 1, source)] = 0;
+        fclose(source);
+        /* The short name keeps folders with accents readable whatever the system's code page. */
+        if (MultiByteToWideChar(CP_UTF8, 0, text, -1, wide, MAX_PATH)) {
+            DWORD size = GetShortPathNameW(wide, brief, MAX_PATH);
+            WideCharToMultiByte(CP_ACP, 0, size && size < MAX_PATH ? brief : wide, -1, folder, sizeof folder, NULL, NULL);
+        }
+    }
 
     WIN32_FIND_DATAA found;
     snprintf(path, sizeof path, "%s\\*.dds", folder);

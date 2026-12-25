@@ -1,6 +1,7 @@
 package dev.cek32.bo2launcher;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -15,6 +16,7 @@ import java.util.stream.Stream;
 final class Textures {
 
     private static final String FOLDER = "cek32-textures";
+    private static final String SOURCE = "source.txt";
     /** Written by the DLL when present, to find out what the game loads. */
     private static final String LOG = "log.txt";
 
@@ -28,9 +30,8 @@ final class Textures {
 
     /** False without textures in the launcher, or if another program's d3d9.dll is in the game folder. */
     boolean isSupported() throws IOException {
-        Path ours = bundled.resolve("d3d9.dll");
-        return Files.isRegularFile(ours)
-                && (!Files.exists(game.resolve("d3d9.dll")) || Files.mismatch(ours, game.resolve("d3d9.dll")) < 0);
+        Path installed = game.resolve("d3d9.dll");
+        return Files.isRegularFile(bundled.resolve("d3d9.dll")) && (!Files.exists(installed) || isOurs(installed));
     }
 
     boolean isEnabled() throws IOException {
@@ -42,34 +43,29 @@ final class Textures {
             return;
         }
         Path folder = game.resolve(FOLDER);
-        Set<String> wanted = enabled ? names(bundled.resolve(FOLDER)) : Set.of();
-        if (!enabled) {
-            Files.delete(game.resolve("d3d9.dll"));
-        }
-        // The folder is ours, so whatever an earlier set of textures left in it goes too.
-        for (String name : names(folder)) {
-            if (!wanted.contains(name) && (name.endsWith(".dds") || name.equals(LOG))) {
-                Files.delete(folder.resolve(name));
-            }
-        }
-        if (!enabled) {
-            if (Files.isDirectory(folder) && isEmpty(folder)) {
-                Files.delete(folder);
+        if (enabled) {
+            // The textures stay in the launcher's folder; the game only gets a note of where that is.
+            Files.createDirectories(folder);
+            Files.writeString(folder.resolve(SOURCE), bundled.resolve(FOLDER).toAbsolutePath().toString());
+            if (!isEnabled() || Files.mismatch(bundled.resolve("d3d9.dll"), game.resolve("d3d9.dll")) >= 0) {
+                Files.copy(bundled.resolve("d3d9.dll"), game.resolve("d3d9.dll"), StandardCopyOption.REPLACE_EXISTING);
             }
             return;
         }
-        Files.createDirectories(folder);
-        for (String name : wanted) {
-            Path from = bundled.resolve(FOLDER).resolve(name);
-            Path to = folder.resolve(name);
-            if (!Files.exists(to) || Files.size(from) != Files.size(to)
-                    || !Files.getLastModifiedTime(from).equals(Files.getLastModifiedTime(to))) {
-                Files.copy(from, to, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
+        Files.delete(game.resolve("d3d9.dll"));
+        for (String name : names(folder)) {
+            if (name.endsWith(".dds") || name.equals(SOURCE) || name.equals(LOG)) {
+                Files.delete(folder.resolve(name));
             }
         }
-        if (!isEnabled()) {
-            Files.copy(bundled.resolve("d3d9.dll"), game.resolve("d3d9.dll"));
+        if (Files.isDirectory(folder) && isEmpty(folder)) {
+            Files.delete(folder);
         }
+    }
+
+    /** Any version of our DLL has the name of its folder inside. */
+    private static boolean isOurs(Path dll) throws IOException {
+        return Files.readString(dll, StandardCharsets.ISO_8859_1).contains(FOLDER);
     }
 
     private static Set<String> names(Path folder) throws IOException {

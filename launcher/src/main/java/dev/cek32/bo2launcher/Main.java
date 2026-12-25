@@ -122,7 +122,7 @@ public final class Main {
                 copies.stream().map(copy -> copy.getFileName().toString().substring(0, 16).replace('.', ':')).toList(),
                 new LauncherWindow.Toggle(textures.isSupported(), textures.isEnabled()));
         SwingUtilities.invokeAndWait(() -> answer.set(
-                new LauncherWindow(setup, CoverArt.load(launcherDir, steamDir)).ask()));
+                new LauncherWindow(setup, CoverArt.load(launcherDir)).ask()));
         // The launcher's language is kept even if the player leaves without playing.
         settings.setProperty("ui", Strings.language());
         save(settings, settingsFile);

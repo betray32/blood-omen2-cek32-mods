@@ -19,7 +19,7 @@ class TexturesTest {
     @BeforeEach
     void setUp() throws IOException {
         Path folder = Files.createDirectories(temp.resolve("launcher/textures/cek32-textures"));
-        Files.writeString(folder.resolveSibling("d3d9.dll"), "ours");
+        Files.writeString(folder.resolveSibling("d3d9.dll"), "ours, for cek32-textures");
         Files.writeString(folder.resolve("a.dds"), "texture");
         game = Files.createDirectories(temp.resolve("game"));
         textures = new Textures(temp.resolve("launcher"), game);
@@ -30,13 +30,19 @@ class TexturesTest {
         assertFalse(textures.isEnabled());
         textures.setEnabled(true);
         assertTrue(textures.isEnabled());
-        assertTrue(Files.exists(game.resolve("cek32-textures/a.dds")));
-        Files.writeString(game.resolve("cek32-textures/old.dds"), "from an earlier set");
-        textures.setEnabled(true);
-        assertFalse(Files.exists(game.resolve("cek32-textures/old.dds")));
+        String source = Files.readString(game.resolve("cek32-textures/source.txt"));
+        assertTrue(Files.exists(Path.of(source, "a.dds")));
+        Files.writeString(game.resolve("cek32-textures/log.txt"), "written by the DLL");
         textures.setEnabled(false);
         assertFalse(Files.exists(game.resolve("d3d9.dll")));
         assertFalse(Files.exists(game.resolve("cek32-textures")));
+    }
+
+    @Test
+    void replacesAnOlderVersionOfItsDll() throws IOException {
+        Files.writeString(game.resolve("d3d9.dll"), "older, for cek32-textures");
+        textures.setEnabled(true);
+        assertEquals("ours, for cek32-textures", Files.readString(game.resolve("d3d9.dll")));
     }
 
     @Test

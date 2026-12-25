@@ -17,6 +17,7 @@ import javax.swing.UIManager;
 import javax.swing.plaf.basic.BasicComboBoxUI;
 import javax.swing.plaf.basic.BasicScrollBarUI;
 import javax.swing.plaf.basic.BasicSliderUI;
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
@@ -39,6 +40,7 @@ final class Theme {
     static final Color ACCENT = new Color(176, 24, 36);
     static final Color ACCENT_HOVER = new Color(208, 36, 48);
     static final Color EDGE = new Color(58, 52, 68);
+    static final Color LINK = new Color(232, 110, 118);
     static final Font BODY = new Font("Segoe UI", Font.PLAIN, 13);
 
     private Theme() {}
@@ -309,11 +311,66 @@ final class Theme {
         return chip;
     }
 
+    /** One page of the window; the open one is underlined. */
+    static JToggleButton tab(String text) {
+        JToggleButton tab = new JToggleButton(text) {
+            @Override
+            protected void paintComponent(Graphics graphics) {
+                setForeground(isSelected() || getModel().isRollover() ? TEXT : MUTED);
+                super.paintComponent(graphics);
+                Graphics2D g = smooth(graphics);
+                if (isSelected()) {
+                    g.setColor(ACCENT_HOVER);
+                    g.fillRect(0, getHeight() - 3, getWidth(), 3);
+                }
+                if (isFocusOwner()) {
+                    g.setColor(MUTED);
+                    g.drawRoundRect(4, 4, getWidth() - 9, getHeight() - 12, 8, 8);
+                }
+                g.dispose();
+            }
+        };
+        tab.setFont(BODY.deriveFont(Font.BOLD, 13f));
+        tab.setContentAreaFilled(false);
+        tab.setFocusPainted(false);
+        tab.setBorder(BorderFactory.createEmptyBorder(9, 22, 12, 22));
+        tab.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return tab;
+    }
+
+    /** The small cross that closes a popup. */
+    static JButton closeButton(String name) {
+        JButton close = new JButton() {
+            @Override
+            protected void paintComponent(Graphics graphics) {
+                Graphics2D g = smooth(graphics);
+                if (getModel().isRollover() || isFocusOwner()) {
+                    g.setColor(FIELD);
+                    g.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+                }
+                g.setColor(getModel().isRollover() ? TEXT : MUTED);
+                g.setStroke(new BasicStroke(2, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                int x = getWidth() / 2;
+                int y = getHeight() / 2;
+                g.drawLine(x - 5, y - 5, x + 5, y + 5);
+                g.drawLine(x - 5, y + 5, x + 5, y - 5);
+                g.dispose();
+            }
+        };
+        close.setPreferredSize(new Dimension(32, 32));
+        close.setContentAreaFilled(false);
+        close.setBorder(BorderFactory.createEmptyBorder());
+        close.setToolTipText(name);
+        close.getAccessibleContext().setAccessibleName(name);
+        close.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return close;
+    }
+
     /** A text button that looks like a link. */
     static JButton link(String text) {
         JButton link = new JButton(text);
         link.setFont(BODY.deriveFont(Font.BOLD, 12f));
-        link.setForeground(new Color(232, 110, 118));
+        link.setForeground(LINK);
         link.setContentAreaFilled(false);
         link.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
         link.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));

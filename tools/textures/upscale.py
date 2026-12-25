@@ -1,8 +1,9 @@
 """Makes sharper textures from your own copy of the game, for the launcher's Textures page.
 
-    python upscale.py extract "<game>/DATA" work sl02 sl01     writes work/in/*.png
+    python upscale.py extract "<game>/DATA" work [sl02 sl01]   writes work/in/*.png; every archive if none is named
     realesrgan-ncnn-vulkan -i work/in -o work/out -n realesrgan-x4plus -s 4
     python upscale.py pack work <folder of .dds files>
+    python upscale.py font "<game>/DATA" <folder of .dds files>   sharper letters; needs no model
 
 Each texture is named after the hash and size that native/textures.c looks for. Needs numpy and av.
 """
@@ -18,6 +19,7 @@ import numpy as np
 
 PAD = 16  # Textures repeat, so each one is enlarged with a border of itself to keep the seams invisible.
 SCALE = 4
+LETTER_EDGE = 0.45  # How much of a pixel a letter must cover to count; lower makes the letters bolder.
 
 
 def fnv(data):
@@ -137,6 +139,59 @@ def dds(image):
             + struct.pack("<5I", 0x401008, 0, 0, 0, 0) + body)
 
 
+def cubic(image, scale):
+    """Enlargement with smooth curves (Catmull-Rom)."""
+    for axis in (0, 1):
+        size = image.shape[axis]
+        place = (np.arange(size * scale) + 0.5) / scale - 0.5
+        low = np.floor(place).astype(int)
+        t = place - low
+        weights = ((-t + 2 * t**2 - t**3) / 2, (2 - 5 * t**2 + 3 * t**3) / 2,
+                   (t + 4 * t**2 - 3 * t**3) / 2, (-t**2 + t**3) / 2)
+        shape = [-1 if i == axis else 1 for i in range(image.ndim)]
+        image = sum(np.take(image, np.clip(low + i - 1, 0, size - 1), axis) * weight.reshape(shape)
+                    for i, weight in enumerate(weights))
+    return image
+
+
+def sharpen_letters(pixels):
+    """Twice the size, with the outline redrawn: the soft edge is found eight times finer, then made crisp."""
+    alpha = cubic(pixels[..., 3] / 255.0, 8)
+    alpha = np.clip((alpha - LETTER_EDGE) * 4 + 0.5, 0, 1)
+    size = pixels.shape[0] * 2
+    result = cubic(pixels.astype(np.float64), 2)
+    result[..., 3] = alpha.reshape(size, 4, size, 4).mean((1, 3)) * 255
+    return np.rint(np.clip(result, 0, 255)).astype(np.uint8)
+
+
+def font(data, target):
+    """The letters are in an uncompressed image that the game keeps twice, one of them upside down."""
+    for archive in ("Code.big", "precode.big"):
+        content = (data / archive).read_bytes()
+        at = content.find(b"DDS ")
+        while at >= 0 and struct.unpack_from("<2I", content, at + 12) + struct.unpack_from("<I", content, at + 88) != (
+                256, 256, 32):
+            at = content.find(b"DDS ", at + 4)
+        if at < 0:
+            print("no letters in", archive)
+            continue
+        first = content[at + 128:at + 128 + 256 * 256 * 4]
+        level = sharpen_letters(np.frombuffer(first, np.uint8).reshape(256, 256, 4))
+        side, body, levels = level.shape[0], b"", 0
+        while True:
+            body += level.tobytes()
+            levels += 1
+            size = level.shape[0] // 2
+            if not size:
+                break
+            level = np.rint(level.reshape(size, 2, size, 2, 4).mean((1, 3))).astype(np.uint8)
+        head = (struct.pack("<4s7I44x", b"DDS ", 124, 0x2100F, side, side, side * 4, 0, levels)
+                + struct.pack("<8I", 32, 0x41, 0, 32, 0xFF0000, 0xFF00, 0xFF, 0xFF000000)
+                + struct.pack("<5I", 0x401008, 0, 0, 0, 0))
+        (target / f"{fnv(first):016x}_256x256.dds").write_bytes(head + body)
+        print("letters of", archive)
+
+
 def write_png(path, image):
     height, width, channels = image.shape
     rows = b"".join(b"\0" + row.tobytes() for row in image)
@@ -169,9 +224,14 @@ def enlarge(image, scale):
 def extract(data, work, levels):
     for folder in ("in", "raw", "out"):
         (work / folder).mkdir(parents=True, exist_ok=True)
-    found = {}
-    for level in levels:
-        for width, height, kind, first in textures(data / (level + ".big")):
+    found, done = {}, set()
+    archives = [data / (level + ".big") for level in levels] or sorted(data.glob("*.big"))
+    for archive in archives:
+        for width, height, kind, first in textures(archive):
+            # The same texture is repeated in many archives.
+            if (width, height, kind, first) in done:
+                continue
+            done.add((width, height, kind, first))
             name = f"{fnv(first):016x}_{width}x{height}"
             # Tiny ones are glows and particles; there is nothing to recover in them.
             if name in found or min(width, height) < 32:
@@ -210,6 +270,27 @@ def faithful(original, sharp):
     return grey.std() < 1 or np.corrcoef(grey.ravel(), small.ravel())[0, 1] > 0.85
 
 
+def animations(work, names):
+    """The frames of animated water and the like: the model would invent something else in each, and it would flicker."""
+    groups = {}
+    for name in names:
+        image = np.load(work / "raw" / (name + ".npy")).astype(np.float32)
+        look = np.append(np.append(image[..., :3].mean((0, 1)), image[..., :3].std((0, 1))), image[..., 3].mean() / 2)
+        groups.setdefault((name.split("_")[1], names[name]), []).append((name, look))
+    frames = set()
+    for group in groups.values():
+        looks, left = np.array([look for _, look in group]), set(range(len(group)))
+        while left:
+            alike = reached = {left.pop()}
+            while reached:
+                near = {i for i in left if any(np.abs(looks[i] - looks[j]).max() < 1.5 for j in reached)}
+                left -= near
+                alike, reached = alike | near, near
+            if len(alike) >= 6:
+                frames |= {group[i][0] for i in alike}
+    return frames
+
+
 def pack_one(job):
     raw, sharp, target = job
     original, sharp = np.load(raw), read_png(sharp)
@@ -222,8 +303,9 @@ def pack_one(job):
 def pack(work, target):
     target.mkdir(parents=True, exist_ok=True)
     names = json.loads((work / "textures.json").read_text())
+    still = animations(work, names)
     jobs = [(work / "raw" / (name + ".npy"), work / "out" / (name + ".png"), target / (name + ".dds"))
-            for name in names if (work / "out" / (name + ".png")).exists()]
+            for name in names if name not in still and (work / "out" / (name + ".png")).exists()]
     with Pool(6) as pool:
         packed = sum(pool.map(pack_one, jobs, 4))
     print(packed, "of", len(names), "textures packed; the rest keep the original")
@@ -232,5 +314,7 @@ def pack(work, target):
 if __name__ == "__main__":
     if sys.argv[1] == "extract":
         extract(Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4:])
+    elif sys.argv[1] == "font":
+        font(Path(sys.argv[2]), Path(sys.argv[3]))
     else:
         pack(Path(sys.argv[2]), Path(sys.argv[3]))
