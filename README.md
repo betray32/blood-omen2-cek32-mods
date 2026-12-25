@@ -22,12 +22,14 @@
 | Skip intro logos | CEK32 | Goes straight past the company logos | ✅ |
 | Faster blood drinking | suloku | Drinking takes 1-2 seconds, Kain rarely wipes his mouth | Not yet |
 
-The launcher has three tabs:
+The launcher has five tabs:
 
 - **Mods**: one switch per mod. The subtitles tile also picks their language, English or Spanish, and letter size, with an approximate preview.
 - **Display**: mode, resolution, frame limit, texture filter, VSync, anti-aliasing and motion blur.
 - **Game**: text language (English or the official Spanish), blocking style, volume, mouse inversion, the
   game's own setup window and the game folder.
+- **Textures** (experimental, off by default): draws sharper textures [made on your PC](#sharper-textures).
+- **About**: authors, licenses and links.
 
 Voices stay in English. The launcher itself speaks English and Spanish; switching it also switches the
 subtitle language, which you can then change on its own.
@@ -74,6 +76,23 @@ Each argument is an area (`sl` is the Slums); list only the ones you want. `tran
 and `make_cnv.py` needs your translation in `work\es.txt` (one `key|text` per line). The result goes to
 `subtitles\local`, which is never committed; build the launcher again to install it.
 
+## Sharper textures
+
+Experimental, and separate from the mods. `native/textures.c` is a small `d3d9.dll` that Re-vamped loads: it
+recognises the game's textures and draws yours instead, without changing any game file. The first two levels
+have been made so far; the replacement is confirmed in game with test images, the sharper textures not yet.
+
+The textures belong to the game's owners, so you make them from your own copy. You need a 32-bit GCC such as
+[w64devkit](https://github.com/skeeto/w64devkit), Python with `numpy` and `av`, and
+[Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (ncnn version):
+
+    gcc -O2 -shared -static -s -o textures\local\d3d9.dll native\textures.c native\textures.def -ldxguid -Wl,--enable-stdcall-fixup
+    python tools\textures\upscale.py extract "<game>\DATA" work sl02 sl01 mainmenu
+    realesrgan-ncnn-vulkan -i work\in -o work\out -n realesrgan-x4plus -s 4
+    python tools\textures\upscale.py pack work textures\local\cek32-textures
+
+Textures the model makes worse are detected and keep the original. Build the launcher again to install them.
+
 ## Uninstall
 
 In the **Game** tab choose **Restore original game…**. It switches every mod off and restores the English text and
@@ -91,6 +110,7 @@ Steam's *Verify integrity of game files* also restores the original game files.
 | Faster blood drinking | Values in the game's `.big` files |
 | Skip intro logos | Three video names in `DATA\game.erg` |
 | Spanish text | Two names in `DATA\Code.big` |
+| New textures | Adds `d3d9.dll` and the `cek32-textures` folder to the game folder |
 | Back up saves | Copies `Documents\Blood Omen 2` to `%LOCALAPPDATA%\BO2Launcher\saves` before and after playing; keeps the last 20 different copies |
 | Display and game settings | `HKCU\Software\Crystal Dynamics\Blood Omen 2` |
 

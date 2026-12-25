@@ -23,3 +23,6 @@ Copy-Item ..\third_party\blood-omen-2-pl\* dist\BO2Launcher\subtitles\
 
 # "Faster Sucking" preset of Blood Omen 2 Retuner by suloku (GPL-3.0) with its license and source.
 Copy-Item -Recurse ..\third_party\retuner dist\BO2Launcher\retuner
+
+# Experimental textures, only if they were made on this PC.
+if (Test-Path ..\textures\local) { Copy-Item -Recurse ..\textures\local dist\BO2Launcher\textures }

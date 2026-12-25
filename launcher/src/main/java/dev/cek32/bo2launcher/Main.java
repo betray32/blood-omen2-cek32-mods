@@ -109,6 +109,7 @@ public final class Main {
         SaveBackup saves = new SaveBackup(FileSystemView.getFileSystemView().getDefaultDirectory().toPath()
                 .resolve("Blood Omen 2"), stateDir.resolve("saves"));
         List<Path> copies = saves.list();
+        Textures textures = new Textures(launcherDir, game.gameDir());
 
         AtomicReference<Optional<LauncherWindow.Choice>> answer = new AtomicReference<>();
         LauncherWindow.Setup setup = new LauncherWindow.Setup(choices, selected, desktop, style,
@@ -118,7 +119,8 @@ public final class Main {
                         GameMod.SUBTITLES, showSubtitles, GameMod.SKIP_INTROS, skipIntros),
                 video.readOptions(), false, game.gameDir().toString(),
                 Boolean.parseBoolean(settings.getProperty("backupSaves", "true")),
-                copies.stream().map(copy -> copy.getFileName().toString().substring(0, 16).replace('.', ':')).toList());
+                copies.stream().map(copy -> copy.getFileName().toString().substring(0, 16).replace('.', ':')).toList(),
+                new LauncherWindow.Toggle(textures.isSupported(), textures.isEnabled()));
         SwingUtilities.invokeAndWait(() -> answer.set(
                 new LauncherWindow(setup, CoverArt.load(launcherDir, steamDir)).ask()));
         // The launcher's language is kept even if the player leaves without playing.
@@ -163,6 +165,7 @@ public final class Main {
         video.backupOnce(videoBackup);
         video.write(modes.get(choices.indexOf(choice.resolution())));
         patch.setEnabled(choice.mods().contains(GameMod.REVAMPED));
+        textures.setEnabled(choice.textures());
         video.setWindowed(choice.style().windowed());
         video.writeOptions(choice.options());
         if (intros.isSupported()) {

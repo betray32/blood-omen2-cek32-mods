@@ -59,14 +59,14 @@ public final class LauncherWindow {
                         ScreenStyle style, List<String> languages, String language, String subtitles,
                         int captionSize, Map<GameMod, Toggle> mods, Map<GameOption, Integer> options,
                         boolean originalSetup, String gameFolder, boolean backupSaves,
-                        List<String> saveCopies) {}
+                        List<String> saveCopies, Toggle textures) {}
 
     /** What the player asked for when the window closed. */
     public enum Action { PLAY, CHANGE_FOLDER, RESTORE_GAME, RESTORE_SAVES }
 
     public record Choice(Resolution resolution, String language, String subtitles, int captionSize,
                          boolean originalSetup, ScreenStyle style, Set<GameMod> mods, Map<GameOption, Integer> options,
-                         boolean backupSaves, Action action, int saveCopy) {}
+                         boolean backupSaves, boolean textures, Action action, int saveCopy) {}
 
     private final JDialog dialog = new JDialog((JDialog) null, "Blood Omen 2 — CEK32 Launcher", true);
     private final Optional<BufferedImage> cover;
@@ -88,6 +88,7 @@ public final class LauncherWindow {
     private JCheckBox invertMouse;
     private JCheckBox originalSetup;
     private JCheckBox backupSaves;
+    private JCheckBox textures;
     private JSlider music;
     private JSlider effects;
     private Choice choice;
@@ -151,7 +152,12 @@ public final class LauncherWindow {
         music = volume(GameOption.MUSIC);
         effects = volume(GameOption.EFFECTS);
         framerate.setEnabled(revamped.isSelected());
+        textures = toggle(Strings.get("textures.title"));
+        textures.setFont(Theme.BODY.deriveFont(Font.BOLD, 14f));
+        textures.setSelected(initial.textures().selected());
+        fitTextures();
         revamped.addActionListener(e -> {
+            fitTextures();
             offerStyles((ScreenStyle) styles.getSelectedItem());
             framerate.setEnabled(revamped.isSelected());
         });
@@ -182,10 +188,17 @@ public final class LauncherWindow {
                         row("game.music", music), row("game.effects", effects)),
                 column(invertMouse, backupSaves, originalSetup, folder(), restore())));
 
+        // On its own page: it is still being tried out, unlike the mods.
+        JLabel about = Theme.text(new JLabel("<html><body style='width:560px'>"
+                + Strings.get(initial.textures().available() ? "textures.text" : "textures.none") + "</body></html>"),
+                Theme.MUTED);
+        JComponent texturesPage = card(null, null, textures, about);
+
         JPanel root = new JPanel(new BorderLayout());
         root.setBackground(Theme.BACKGROUND);
         root.add(banner(cover), BorderLayout.NORTH);
-        root.add(tabs(modsPage, displayPage, gamePage), BorderLayout.CENTER);
+        root.add(tabs(modsPage, displayPage, gamePage, texturesPage,
+                card(null, null, AboutPage.create())), BorderLayout.CENTER);
         root.add(footer(), BorderLayout.SOUTH);
         dialog.setContentPane(root);
         dialog.pack();
@@ -222,7 +235,8 @@ public final class LauncherWindow {
                     // The subtitles follow the language just picked; their own list can still change it.
                     initial.languages(), now.language(), code, now.captionSize(),
                     states, options,
-                    now.originalSetup(), initial.gameFolder(), now.backupSaves(), initial.saveCopies()));
+                    now.originalSetup(), initial.gameFolder(), now.backupSaves(), initial.saveCopies(),
+                    new Toggle(initial.textures().available(), now.textures())));
         });
     }
 
@@ -244,7 +258,7 @@ public final class LauncherWindow {
                 ((Language) subtitles.getSelectedItem()).code(),
                 CaptionSize.SIZES.get(captionSize.getSelectedIndex()), originalSetup.isSelected(),
                 (ScreenStyle) styles.getSelectedItem(), selectedMods(), options,
-                backupSaves.isSelected(), action, saveCopy);
+                backupSaves.isSelected(), textures.isSelected(), action, saveCopy);
     }
 
     private Set<GameMod> selectedMods() {
@@ -283,18 +297,16 @@ public final class LauncherWindow {
 
     private static JComponent modRow(GameMod mod, JCheckBox box, JComboBox<?> choice, JComboBox<?> size) {
         String summary = box.isEnabled() ? mod.summary() : Strings.get("mods.unavailable");
-        JLabel author = Theme.text(new JLabel(Strings.get("mods.by", mod.author)), Theme.MUTED);
-        author.setFont(Theme.BODY.deriveFont(11f));
         JLabel text = Theme.text(new JLabel("<html><body style='width:300px'>" + summary + "</body></html>"),
                 Theme.TEXT);
         text.setFont(Theme.BODY.deriveFont(12f));
-        box.getAccessibleContext().setAccessibleDescription(mod.author + ". " + summary);
+        text.setVerticalAlignment(JLabel.TOP);
+        box.getAccessibleContext().setAccessibleDescription(summary);
 
         JPanel labels = new JPanel(new BorderLayout(0, 2));
         labels.setOpaque(false);
         // Lines up with the mod name, after the switch.
         labels.setBorder(BorderFactory.createEmptyBorder(0, 48, 0, 0));
-        labels.add(author, BorderLayout.NORTH);
         labels.add(text, BorderLayout.CENTER);
         if (choice != null) {
             JPanel pick = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
@@ -316,7 +328,7 @@ public final class LauncherWindow {
         tile.add(box, BorderLayout.NORTH);
         tile.add(labels, BorderLayout.CENTER);
         box.addItemListener(e -> tile.repaint());
-        for (JComponent part : List.of(tile, box, author, text)) {
+        for (JComponent part : List.of(tile, box, text)) {
             part.setToolTipText(mod.tooltip());
         }
         JPanel row = new JPanel(new BorderLayout());
@@ -336,6 +348,14 @@ public final class LauncherWindow {
         styles.setSelectedItem(!borderless && wanted == ScreenStyle.BORDERLESS ? ScreenStyle.WINDOW : wanted);
         if (resolutions.getSelectedItem() != null) {
             fitResolution();
+        }
+    }
+
+    /** The textures are drawn through Re-vamped, so they go off with it. */
+    private void fitTextures() {
+        textures.setEnabled(initial.textures().available() && revamped.isSelected());
+        if (!revamped.isSelected()) {
+            textures.setSelected(false);
         }
     }
 
@@ -495,7 +515,7 @@ public final class LauncherWindow {
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         bar.setOpaque(false);
         ButtonGroup group = new ButtonGroup();
-        String[] names = {"card.mods", "card.display", "card.game"};
+        String[] names = {"card.mods", "card.display", "card.game", "card.textures", "card.about"};
         for (int i = 0; i < pages.length; i++) {
             int index = i;
             holder.add(pages[i], names[i]);
