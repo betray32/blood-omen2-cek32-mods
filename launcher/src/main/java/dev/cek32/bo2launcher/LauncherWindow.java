@@ -125,7 +125,6 @@ public final class LauncherWindow {
                 Strings.get("filter.3"));
         blocking = combo(Strings.get("blocking.0"), Strings.get("blocking.1"));
         prompts = Theme.style(new JComboBox<>(ButtonPrompts.Style.values()));
-        prompts.setToolTipText(Strings.get("prompts.details"));
         prompts.setEnabled(initial.prompts().isPresent());
         prompts.setSelectedItem(initial.prompts().orElse(ButtonPrompts.Style.ORIGINAL));
         vsync = toggle(Strings.get("display.vsync"));
@@ -200,11 +199,17 @@ public final class LauncherWindow {
                 column(row("display.mode", styles), row("display.resolution", resolutions),
                         row("display.framerate", framerate), row("display.filter", filtering)),
                 column(vsync, antialias, motionBlur)));
+        HintExample hints = new HintExample();
+        Runnable showHints = () -> hints.show((ButtonPrompts.Style) prompts.getSelectedItem(),
+                ((Language) languages.getSelectedItem()).code());
+        prompts.addActionListener(e -> showHints.run());
+        languages.addActionListener(e -> showHints.run());
+        showHints.run();
         JComponent gamePage = card(columns(
                 column(row("game.text", languages), row("game.prompts", prompts),
                         row("game.blocking", blocking),
                         row("game.music", music), row("game.effects", effects)),
-                column(invertMouse, backupSaves, originalSetup, folder(), restore())));
+                column(invertMouse, backupSaves, originalSetup, folder(), restore())), hints);
 
         // On its own page: it is still being tried out, unlike the mods.
         JLabel about = Theme.text(new JLabel("<html><body style='width:470px'>"

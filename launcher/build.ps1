@@ -25,4 +25,8 @@ Copy-Item ..\third_party\blood-omen-2-pl\* dist\BO2Launcher\subtitles\
 Copy-Item -Recurse ..\third_party\retuner dist\BO2Launcher\retuner
 
 # Experimental textures, only if they were made on this PC.
+$dll = '..\textures\local\d3d9.dll'
+if ((Test-Path $dll) -and -not (Select-String -Path $dll -Pattern 'cek32-textures' -SimpleMatch -Quiet)) {
+    throw 'textures\local\d3d9.dll does not carry its name, so the launcher would not recognise it'
+}
 if (Test-Path ..\textures\local) { Copy-Item -Recurse ..\textures\local dist\BO2Launcher\textures }

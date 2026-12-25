@@ -45,7 +45,7 @@ final class Textures {
     Set<Part> available() throws IOException {
         Set<Part> parts = EnumSet.noneOf(Part.class);
         Path installed = game.resolve(DLL);
-        if (Files.isRegularFile(bundled.resolve(DLL)) && (!Files.exists(installed) || isOurs(installed))) {
+        if (Files.isRegularFile(bundled.resolve(DLL)) && (!Files.exists(installed) || isOurs())) {
             for (Part part : Part.values()) {
                 if (Files.isDirectory(bundled.resolve(part.folder))) {
                     parts.add(part);
@@ -82,7 +82,7 @@ final class Textures {
             }
             return;
         }
-        if (!Files.exists(installed) || !isOurs(installed)) {
+        if (!Files.exists(installed) || !isOurs()) {
             return;
         }
         Files.delete(installed);
@@ -96,9 +96,10 @@ final class Textures {
         }
     }
 
-    /** Any version of our DLL has the name of its folder inside. */
-    private static boolean isOurs(Path dll) throws IOException {
-        return Files.readString(dll, StandardCharsets.ISO_8859_1).contains(FOLDER);
+    /** Our DLL has the name of its folder inside; one version did not, but the note beside it gives it away. */
+    private boolean isOurs() throws IOException {
+        return Files.readString(game.resolve(DLL), StandardCharsets.ISO_8859_1).contains(FOLDER)
+                || Files.isRegularFile(game.resolve(FOLDER).resolve(SOURCE));
     }
 
     private static Set<String> names(Path folder) throws IOException {

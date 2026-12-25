@@ -61,6 +61,15 @@ class TexturesTest {
     }
 
     @Test
+    void recognisesTheVersionWithoutItsName() throws IOException {
+        textures.enable(Set.of(LETTERS));
+        Files.writeString(game.resolve("d3d9.dll"), "nameless");
+        assertEquals(Set.of(LETTERS), textures.enabled());
+        textures.enable(Set.of());
+        assertFalse(Files.exists(game.resolve("d3d9.dll")));
+    }
+
+    @Test
     void neverTouchesSomeoneElsesDll() throws IOException {
         Files.writeString(game.resolve("d3d9.dll"), "another");
         assertTrue(textures.available().isEmpty());

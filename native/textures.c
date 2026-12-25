@@ -79,11 +79,14 @@ static void listFiles(int folder) {
     FindClose(search);
 }
 
+/* The launcher looks for this name to tell this DLL from others. "used" stops the compiler from dissolving it. */
+static const char NAME[] __attribute__((used)) = "cek32-textures";
+
 static void readFolders(void) {
     char path[MAX_PATH + 32], *folder = folders[0];
     GetModuleFileNameA(self, folder, MAX_PATH - 20);
     char *slash = strrchr(folder, '\\');
-    strcpy(slash ? slash + 1 : folder, "cek32-textures");
+    strcpy(slash ? slash + 1 : folder, NAME);
     snprintf(path, sizeof path, "%s\\log.txt", folder);
     if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) logFile = fopen(path, "w");
 

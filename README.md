@@ -91,13 +91,13 @@ them name the action instead of the button. **Game → Button hints** changes th
 
 | Choice | Hints show |
 |---|---|
-| As in the game (default) | The original hints, untouched |
-| My controller | Your controller's own buttons, checked each time you play; words if the game uses the keyboard |
+| Original (default) | The original hints, untouched |
+| Automatic | Your controller's own buttons, checked each time you play; words if the game uses the keyboard |
 | Xbox / PlayStation | The buttons of that controller |
-| Words | The names of the actions |
+| Text only | The names of the actions |
 
 They follow the text language, so Spanish also translates them, and the buttons are the ones you set in the game's
-controls page. Every replaced byte is kept and put back with **As in the game**. New: still to be checked in game.
+controls page. Every replaced byte is kept and put back with **Original**. New: still to be checked in game.
 
 ## Sharper textures and letters
 
