@@ -58,14 +58,14 @@ public final class LauncherWindow {
                         ScreenStyle style, List<String> languages, String language, String subtitles,
                         int captionSize, Map<GameMod, Toggle> mods, Map<GameOption, Integer> options,
                         boolean originalSetup, String gameFolder, boolean backupSaves,
-                        List<String> saveCopies, Toggle textures) {}
+                        List<String> saveCopies, Toggle textures, Toggle letters) {}
 
     /** What the player asked for when the window closed. */
     public enum Action { PLAY, CHANGE_FOLDER, RESTORE_GAME, RESTORE_SAVES }
 
     public record Choice(Resolution resolution, String language, String subtitles, int captionSize,
                          boolean originalSetup, ScreenStyle style, Set<GameMod> mods, Map<GameOption, Integer> options,
-                         boolean backupSaves, boolean textures, Action action, int saveCopy) {}
+                         boolean backupSaves, Set<Textures.Part> sharper, Action action, int saveCopy) {}
 
     private final JDialog dialog = new JDialog((JDialog) null, "Blood Omen 2 — CEK32 Launcher", true);
     private final BufferedImage cover;
@@ -87,6 +87,7 @@ public final class LauncherWindow {
     private JCheckBox originalSetup;
     private JCheckBox backupSaves;
     private JCheckBox textures;
+    private JCheckBox letters;
     private JSlider music;
     private JSlider effects;
     private Choice choice;
@@ -152,6 +153,9 @@ public final class LauncherWindow {
         textures = toggle(Strings.get("textures.title"));
         textures.setFont(Theme.BODY.deriveFont(Font.BOLD, 14f));
         textures.setSelected(initial.textures().selected());
+        letters = toggle(Strings.get("letters.title"));
+        letters.setFont(textures.getFont());
+        letters.setSelected(initial.letters().selected());
         fitTextures();
         revamped.addActionListener(e -> {
             fitTextures();
@@ -187,9 +191,10 @@ public final class LauncherWindow {
 
         // On its own page: it is still being tried out, unlike the mods.
         JLabel about = Theme.text(new JLabel("<html><body style='width:470px'>"
-                + Strings.get(initial.textures().available() ? "textures.text" : "textures.none") + "</body></html>"),
+                + Strings.get(initial.textures().available() ? "textures.note" : "textures.none") + "</body></html>"),
                 Theme.MUTED);
-        JComponent texturesPage = card(textures, about);
+        JComponent texturesPage = card(tile(textures, Strings.get("textures.text"), null, null, null),
+                tile(letters, Strings.get("letters.text"), null, null, null), about);
 
         JPanel root = new JPanel(new BorderLayout());
         root.setBackground(Theme.BACKGROUND);
@@ -237,7 +242,8 @@ public final class LauncherWindow {
                     initial.languages(), now.language(), code, now.captionSize(),
                     states, options,
                     now.originalSetup(), initial.gameFolder(), now.backupSaves(), initial.saveCopies(),
-                    new Toggle(initial.textures().available(), now.textures())));
+                    new Toggle(initial.textures().available(), textures.isSelected()),
+                    new Toggle(initial.letters().available(), letters.isSelected())));
         });
     }
 
@@ -259,7 +265,18 @@ public final class LauncherWindow {
                 ((Language) subtitles.getSelectedItem()).code(),
                 CaptionSize.SIZES.get(captionSize.getSelectedIndex()), originalSetup.isSelected(),
                 (ScreenStyle) styles.getSelectedItem(), selectedMods(), options,
-                backupSaves.isSelected(), textures.isSelected(), action, saveCopy);
+                backupSaves.isSelected(), sharper(), action, saveCopy);
+    }
+
+    private Set<Textures.Part> sharper() {
+        Set<Textures.Part> parts = EnumSet.noneOf(Textures.Part.class);
+        if (textures.isSelected()) {
+            parts.add(Textures.Part.TEXTURES);
+        }
+        if (letters.isSelected()) {
+            parts.add(Textures.Part.LETTERS);
+        }
+        return parts;
     }
 
     private Set<GameMod> selectedMods() {
@@ -285,14 +302,15 @@ public final class LauncherWindow {
             box.setEnabled(state.available());
             box.setSelected(state.selected());
             mods.put(mod, box);
-            list.add(modRow(mod, box, mod == GameMod.SUBTITLES ? subtitles : null,
+            list.add(tile(box, box.isEnabled() ? mod.summary() : Strings.get("mods.unavailable"), mod.tooltip(), mod == GameMod.SUBTITLES ? subtitles : null,
                     mod == GameMod.SUBTITLES ? captionSize : null));
         }
         return Theme.scroll(list, new Dimension(660, 310));
     }
 
-    private static JComponent modRow(GameMod mod, JCheckBox box, JComboBox<?> choice, JComboBox<?> size) {
-        String summary = box.isEnabled() ? mod.summary() : Strings.get("mods.unavailable");
+    /** A switch with its description, and optionally the captions' language and size. */
+    private static JComponent tile(JCheckBox box, String summary, String tooltip, JComboBox<?> choice,
+                                   JComboBox<?> size) {
         JLabel text = Theme.text(new JLabel("<html><body style='width:440px'>" + summary + "</body></html>"),
                 Theme.TEXT);
         text.setFont(Theme.BODY.deriveFont(12f));
@@ -325,7 +343,7 @@ public final class LauncherWindow {
         tile.add(labels, BorderLayout.CENTER);
         box.addItemListener(e -> tile.repaint());
         for (JComponent part : List.of(tile, box, text)) {
-            part.setToolTipText(mod.tooltip());
+            part.setToolTipText(tooltip);
         }
         JPanel row = new JPanel(new BorderLayout());
         row.setOpaque(false);
@@ -347,11 +365,13 @@ public final class LauncherWindow {
         }
     }
 
-    /** The textures are drawn through Re-vamped, so they go off with it. */
+    /** Both are drawn through Re-vamped, so they go off with it. */
     private void fitTextures() {
         textures.setEnabled(initial.textures().available() && revamped.isSelected());
+        letters.setEnabled(initial.letters().available() && revamped.isSelected());
         if (!revamped.isSelected()) {
             textures.setSelected(false);
+            letters.setSelected(false);
         }
     }
 

@@ -2,6 +2,7 @@ package dev.cek32.bo2launcher;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.Set;
 
 /** Switches off everything the launcher can change in the game folder. */
 final class OriginalGame {
@@ -26,7 +27,7 @@ final class OriginalGame {
         if (language.isSupported()) {
             language.apply(TextLanguage.ENGLISH);
         }
-        new Textures(launcherDir, gameDir).setEnabled(false);
+        new Textures(launcherDir, gameDir).enable(Set.of());
         new Revamped(launcherDir, gameDir).setEnabled(false);
     }
 }

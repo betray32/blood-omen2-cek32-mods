@@ -6,7 +6,7 @@
 
 <p align="center">
   A launcher and mod pack for <b>Blood Omen 2: Legacy of Kain</b> on Steam.<br>
-  No more flickering, borderless fullscreen, Spanish text and one switch per mod.
+  <b>Subtitles in English and Spanish</b>, no more flickering, borderless fullscreen and one switch per mod.
 </p>
 
 <p align="center">
@@ -33,7 +33,8 @@ The launcher has four tabs:
 - **Display**: mode, resolution, frame limit, texture filter, VSync, anti-aliasing and motion blur.
 - **Game**: text language (English or the official Spanish), blocking style, volume, mouse inversion, the
   game's own setup window and the game folder.
-- **Textures** (experimental, off by default): draws sharper textures [made on your PC](#sharper-textures).
+- **Textures** (experimental, off by default): two separate switches, one for sharper textures and one for
+  sharper letters in dialogues, subtitles and menus. Both are [made on your PC](#sharper-textures-and-letters).
 
 **About**, at the top, lists authors, licenses and links.
 
@@ -82,7 +83,7 @@ Each argument is an area (`sl` is the Slums); list only the ones you want. `tran
 and `make_cnv.py` needs your translation in `work\es.txt` (one `key|text` per line). The result goes to
 `subtitles\local`, which is never committed; build the launcher again to install it.
 
-## Sharper textures
+## Sharper textures and letters
 
 Experimental, and separate from the mods. `native/textures.c` is a small `d3d9.dll` that Re-vamped loads: it
 recognises the game's textures and draws yours instead, without changing any game file. Sharper
@@ -91,6 +92,7 @@ textures are confirmed in game in the opening levels; Kain, the weapons, the let
 | Original | Sharper |
 |---|---|
 | ![A stone yard with the original, blurry textures](docs/textures-original.jpg) | ![The same yard with clearer stone, rivets and cobbles](docs/textures-sharper.jpg) |
+| ![The game's letters, blurry](docs/letters-original.png) | ![The same letters with crisp edges](docs/letters-sharper.png) |
 
 The files take about 800 MB and stay in the launcher's folder; the game reads them from there.
 
@@ -102,9 +104,10 @@ The textures belong to the game's owners, so you make them from your own copy. Y
     python tools\textures\upscale.py extract "<game>\DATA" work
     realesrgan-ncnn-vulkan -i work\in -o work\out -n realesrgan-x4plus -s 4
     python tools\textures\upscale.py pack work textures\local\cek32-textures
-    python tools\textures\upscale.py font "<game>\DATA" textures\local\cek32-textures
+    python tools\textures\upscale.py font "<game>\DATA" textures\local\cek32-letters
 
-The last line redraws the letters of dialogues and menus at twice the size; it does not use the model. Textures
+The last line sharpens the game's font: its letters are redrawn at twice the resolution, with the same style and
+size on screen. It does not use the model. Textures
 the model makes worse, and the frames of animated water, keep the original. Build the launcher again to install them.
 
 ## Uninstall
@@ -124,7 +127,7 @@ Steam's *Verify integrity of game files* also restores the original game files.
 | Faster blood drinking | Values in the game's `.big` files |
 | Skip intro logos | Three video names in `DATA\game.erg` |
 | Spanish text | Two names in `DATA\Code.big` |
-| New textures | Adds `d3d9.dll` and a `cek32-textures` folder, with a note of where the textures are, to the game folder |
+| Sharper textures or letters | Adds `d3d9.dll` and a `cek32-textures` folder, with a note of where the images are, to the game folder |
 | Back up saves | Copies `Documents\Blood Omen 2` to `%LOCALAPPDATA%\BO2Launcher\saves` before and after playing; keeps the last 20 different copies |
 | Display and game settings | `HKCU\Software\Crystal Dynamics\Blood Omen 2` |
 

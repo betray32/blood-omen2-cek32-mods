@@ -120,7 +120,7 @@ public final class Main {
                 video.readOptions(), false, game.gameDir().toString(),
                 Boolean.parseBoolean(settings.getProperty("backupSaves", "true")),
                 copies.stream().map(copy -> copy.getFileName().toString().substring(0, 16).replace('.', ':')).toList(),
-                new LauncherWindow.Toggle(textures.isSupported(), textures.isEnabled()));
+                partState(textures, Textures.Part.TEXTURES), partState(textures, Textures.Part.LETTERS));
         SwingUtilities.invokeAndWait(() -> answer.set(
                 new LauncherWindow(setup, CoverArt.load(launcherDir)).ask()));
         // The launcher's language is kept even if the player leaves without playing.
@@ -165,7 +165,7 @@ public final class Main {
         video.backupOnce(videoBackup);
         video.write(modes.get(choices.indexOf(choice.resolution())));
         patch.setEnabled(choice.mods().contains(GameMod.REVAMPED));
-        textures.setEnabled(choice.textures());
+        textures.enable(choice.sharper());
         video.setWindowed(choice.style().windowed());
         video.writeOptions(choice.options());
         if (intros.isSupported()) {
@@ -240,5 +240,9 @@ public final class Main {
         try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
             properties.store(writer, null);
         }
+    }
+
+    private static LauncherWindow.Toggle partState(Textures textures, Textures.Part part) throws IOException {
+        return new LauncherWindow.Toggle(textures.available().contains(part), textures.enabled().contains(part));
     }
 }

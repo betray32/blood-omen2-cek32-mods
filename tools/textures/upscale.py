@@ -166,6 +166,7 @@ def sharpen_letters(pixels):
 
 def font(data, target):
     """The letters are in an uncompressed image that the game keeps twice, one of them upside down."""
+    target.mkdir(parents=True, exist_ok=True)
     for archive in ("Code.big", "precode.big"):
         content = (data / archive).read_bytes()
         at = content.find(b"DDS ")

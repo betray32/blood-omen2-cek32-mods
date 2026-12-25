@@ -7,7 +7,7 @@
  * it is what gets drawn. No game file is changed.
  *
  * File names are <hash>_<width>x<height>.dds: FNV-1a 64 of the original's first level, and its size.
- * The textures can be somewhere else: "cek32-textures\source.txt" then holds that folder, in UTF-8.
+ * The files can be somewhere else: "cek32-textures\source.txt" then lists those folders, one per line, in UTF-8.
  * If "cek32-textures\log.txt" exists, what happens is written to it.
  */
 #define WIN32_LEAN_AND_MEAN
@@ -20,13 +20,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-typedef struct { uint64_t hash; UINT width, height; } Entry;
+#define FOLDERS 4
+typedef struct { uint64_t hash; UINT width, height; int folder; } Entry;
 
 /* Key under which the replacement hangs from the original; Direct3D releases it with its owner. */
 static const GUID REPLACEMENT = {0x7c1f3a52, 0x0b0e, 0x4b32, {0x9a, 0x41, 0xc3, 0x32, 0xb0, 0x02, 0x00, 0x01}};
 
 static HMODULE self, real;
-static char folder[MAX_PATH];
+static char folders[FOLDERS][MAX_PATH];
 static Entry *entries;
 static int entryCount;
 static FILE *logFile;
@@ -56,8 +57,30 @@ static void note(const char *format, ...) {
 
 /* ---- Files ---- */
 
-static void readFolder(void) {
+static void listFiles(int folder) {
     char path[MAX_PATH + 32];
+    const char *from = folders[folder];
+    static int room;
+    WIN32_FIND_DATAA found;
+    snprintf(path, sizeof path, "%.259s\\*.dds", from);
+    HANDLE search = FindFirstFileA(path, &found);
+    if (search == INVALID_HANDLE_VALUE) return;
+    do {
+        Entry entry = {.folder = folder};
+        if (sscanf(found.cFileName, "%16llx_%ux%u", &entry.hash, &entry.width, &entry.height) != 3) continue;
+        if (entryCount == room) {
+            Entry *more = realloc(entries, (room ? room * 2 : 256) * sizeof *entries);
+            if (!more) break;
+            room = room ? room * 2 : 256;
+            entries = more;
+        }
+        entries[entryCount++] = entry;
+    } while (FindNextFileA(search, &found));
+    FindClose(search);
+}
+
+static void readFolders(void) {
+    char path[MAX_PATH + 32], *folder = folders[0];
     GetModuleFileNameA(self, folder, MAX_PATH - 20);
     char *slash = strrchr(folder, '\\');
     strcpy(slash ? slash + 1 : folder, "cek32-textures");
@@ -67,33 +90,21 @@ static void readFolder(void) {
     snprintf(path, sizeof path, "%s\\source.txt", folder);
     FILE *source = fopen(path, "rb");
     if (source) {
-        char text[MAX_PATH * 3 + 1];
+        static char text[FOLDERS * MAX_PATH * 3 + 1];
         wchar_t wide[MAX_PATH], brief[MAX_PATH];
+        int count = 0;
         text[fread(text, 1, sizeof text - 1, source)] = 0;
         fclose(source);
-        /* The short name keeps folders with accents readable whatever the system's code page. */
-        if (MultiByteToWideChar(CP_UTF8, 0, text, -1, wide, MAX_PATH)) {
+        for (char *line = strtok(text, "\r\n"); line && count < FOLDERS; line = strtok(NULL, "\r\n")) {
+            if (!MultiByteToWideChar(CP_UTF8, 0, line, -1, wide, MAX_PATH)) continue;
+            /* The short name keeps folders with accents readable whatever the system's code page. */
             DWORD size = GetShortPathNameW(wide, brief, MAX_PATH);
-            WideCharToMultiByte(CP_ACP, 0, size && size < MAX_PATH ? brief : wide, -1, folder, sizeof folder, NULL, NULL);
+            if (WideCharToMultiByte(CP_ACP, 0, size && size < MAX_PATH ? brief : wide, -1, folders[count],
+                                    MAX_PATH, NULL, NULL)) count++;
         }
     }
-
-    WIN32_FIND_DATAA found;
-    snprintf(path, sizeof path, "%s\\*.dds", folder);
-    HANDLE search = FindFirstFileA(path, &found);
-    if (search == INVALID_HANDLE_VALUE) return;
-    int room = 0;
-    do {
-        Entry entry;
-        if (sscanf(found.cFileName, "%16llx_%ux%u", &entry.hash, &entry.width, &entry.height) != 3) continue;
-        if (entryCount == room) {
-            Entry *more = realloc(entries, (room = room ? room * 2 : 256) * sizeof *entries);
-            if (!more) break;
-            entries = more;
-        }
-        entries[entryCount++] = entry;
-    } while (FindNextFileA(search, &found));
-    FindClose(search);
+    for (int i = 0; i < FOLDERS; i++)
+        if (folders[i][0]) listFiles(i);
 }
 
 static int hasSize(UINT width, UINT height) {
@@ -102,10 +113,12 @@ static int hasSize(UINT width, UINT height) {
     return 0;
 }
 
-static int hasHash(uint64_t hash, UINT width, UINT height) {
+/* The folder with the replacement, or NULL. */
+static const char *findHash(uint64_t hash, UINT width, UINT height) {
     for (int i = 0; i < entryCount; i++)
-        if (entries[i].hash == hash && entries[i].width == width && entries[i].height == height) return 1;
-    return 0;
+        if (entries[i].hash == hash && entries[i].width == width && entries[i].height == height)
+            return folders[entries[i].folder];
+    return NULL;
 }
 
 /* Bytes in a row and number of rows, or 0 for a format this does not handle. */
@@ -121,7 +134,7 @@ static UINT rowBytes(D3DFORMAT format, UINT width, UINT height, UINT *rows) {
     }
 }
 
-static IDirect3DTexture9 *load(IDirect3DDevice9 *device, uint64_t hash, UINT width, UINT height) {
+static IDirect3DTexture9 *load(IDirect3DDevice9 *device, const char *folder, uint64_t hash, UINT width, UINT height) {
     char path[MAX_PATH + 64];
     snprintf(path, sizeof path, "%s\\%016llx_%ux%u.dds", folder, hash, width, height);
     FILE *file = fopen(path, "rb");
@@ -180,10 +193,11 @@ static void check(IDirect3DTexture9 *texture, const char *how) {
         realTextureUnlock(texture, 0);
         IDirect3DTexture9_FreePrivateData(texture, &REPLACEMENT);
         IDirect3DTexture9 *replacement = NULL;
-        if (hasHash(hash, desc.Width, desc.Height)) {
+        const char *folder = findHash(hash, desc.Width, desc.Height);
+        if (folder) {
             IDirect3DDevice9 *device;
             if (SUCCEEDED(IDirect3DTexture9_GetDevice(texture, &device))) {
-                replacement = load(device, hash, desc.Width, desc.Height);
+                replacement = load(device, folder, hash, desc.Width, desc.Height);
                 IDirect3DDevice9_Release(device);
             }
             if (replacement) {
@@ -310,7 +324,7 @@ IDirect3D9 *WINAPI Direct3DCreate9(UINT version) {
     if (d3d) {
         EnterCriticalSection(&guard);
         static int ready;
-        if (!ready) readFolder();
+        if (!ready) readFolders();
         ready = 1;
         if (entryCount || logFile) hook(&d3d->lpVtbl->CreateDevice, createDevice, &realCreateDevice);
         LeaveCriticalSection(&guard);

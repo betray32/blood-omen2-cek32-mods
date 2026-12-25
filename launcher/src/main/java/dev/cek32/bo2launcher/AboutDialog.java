@@ -36,7 +36,7 @@ final class AboutDialog {
                     "https://github.com/Grupa-Polonizacyjna-Nosgothica/blood-omen-2-pl", "about.subtitles"),
             new Credit("Blood Omen 2 Retuner", "suloku", "GPL-3.0",
                     "https://github.com/suloku/BO2_patcher", "about.retuner"),
-            new Credit("", "CEK32", "—", PROJECT + "#sharper-textures", "about.textures"),
+            new Credit("", "CEK32", "—", PROJECT + "#sharper-textures-and-letters", "about.textures"),
             new Credit("CEK32 Launcher", "CEK32", "MIT", PROJECT, "about.launcher"));
 
     private final JDialog dialog;

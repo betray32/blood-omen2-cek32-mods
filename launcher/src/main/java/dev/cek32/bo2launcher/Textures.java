@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.EnumSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -15,6 +16,18 @@ import java.util.stream.Stream;
  */
 final class Textures {
 
+    /** Each one is a folder of images and has its own switch. */
+    enum Part {
+        TEXTURES("cek32-textures"), LETTERS("cek32-letters");
+
+        private final String folder;
+
+        Part(String folder) {
+            this.folder = folder;
+        }
+    }
+
+    private static final String DLL = "d3d9.dll";
     private static final String FOLDER = "cek32-textures";
     private static final String SOURCE = "source.txt";
     /** Written by the DLL when present, to find out what the game loads. */
@@ -28,31 +41,51 @@ final class Textures {
         this.game = gameDir;
     }
 
-    /** False without textures in the launcher, or if another program's d3d9.dll is in the game folder. */
-    boolean isSupported() throws IOException {
-        Path installed = game.resolve("d3d9.dll");
-        return Files.isRegularFile(bundled.resolve("d3d9.dll")) && (!Files.exists(installed) || isOurs(installed));
-    }
-
-    boolean isEnabled() throws IOException {
-        return isSupported() && Files.exists(game.resolve("d3d9.dll"));
-    }
-
-    void setEnabled(boolean enabled) throws IOException {
-        if (!isSupported() || !enabled && !isEnabled()) {
-            return;
+    /** What can be switched on: nothing if another program's d3d9.dll is in the game folder. */
+    Set<Part> available() throws IOException {
+        Set<Part> parts = EnumSet.noneOf(Part.class);
+        Path installed = game.resolve(DLL);
+        if (Files.isRegularFile(bundled.resolve(DLL)) && (!Files.exists(installed) || isOurs(installed))) {
+            for (Part part : Part.values()) {
+                if (Files.isDirectory(bundled.resolve(part.folder))) {
+                    parts.add(part);
+                }
+            }
         }
+        return parts;
+    }
+
+    Set<Part> enabled() throws IOException {
+        Set<Part> parts = available();
+        Path source = game.resolve(FOLDER).resolve(SOURCE);
+        if (!Files.exists(game.resolve(DLL)) || !Files.isRegularFile(source)) {
+            return EnumSet.noneOf(Part.class);
+        }
+        String folders = Files.readString(source);
+        parts.removeIf(part -> !folders.contains(part.folder));
+        return parts;
+    }
+
+    /** Leaves exactly these parts on. */
+    void enable(Set<Part> wanted) throws IOException {
+        Path installed = game.resolve(DLL);
+        Set<Part> parts = available();
+        parts.retainAll(wanted);
         Path folder = game.resolve(FOLDER);
-        if (enabled) {
-            // The textures stay in the launcher's folder; the game only gets a note of where that is.
+        if (!parts.isEmpty()) {
+            // The images stay in the launcher's folder; the game only gets a note of where that is.
             Files.createDirectories(folder);
-            Files.writeString(folder.resolve(SOURCE), bundled.resolve(FOLDER).toAbsolutePath().toString());
-            if (!isEnabled() || Files.mismatch(bundled.resolve("d3d9.dll"), game.resolve("d3d9.dll")) >= 0) {
-                Files.copy(bundled.resolve("d3d9.dll"), game.resolve("d3d9.dll"), StandardCopyOption.REPLACE_EXISTING);
+            Files.write(folder.resolve(SOURCE), parts.stream()
+                    .map(part -> bundled.resolve(part.folder).toAbsolutePath().toString()).toList());
+            if (!Files.exists(installed) || Files.mismatch(bundled.resolve(DLL), installed) >= 0) {
+                Files.copy(bundled.resolve(DLL), installed, StandardCopyOption.REPLACE_EXISTING);
             }
             return;
         }
-        Files.delete(game.resolve("d3d9.dll"));
+        if (!Files.exists(installed) || !isOurs(installed)) {
+            return;
+        }
+        Files.delete(installed);
         for (String name : names(folder)) {
             if (name.endsWith(".dds") || name.equals(SOURCE) || name.equals(LOG)) {
                 Files.delete(folder.resolve(name));
