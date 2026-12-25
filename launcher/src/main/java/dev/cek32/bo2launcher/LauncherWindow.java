@@ -12,13 +12,16 @@ import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
+import javax.swing.JFileChooser;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSlider;
 import javax.swing.KeyStroke;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
+import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
@@ -29,6 +32,7 @@ import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -53,12 +57,18 @@ public final class LauncherWindow {
     /** Initial state of a switch; unavailable ones are shown disabled. */
     public record Toggle(boolean available, boolean selected) {}
 
-    /** What the window starts with. */
+    /** Copies the saves into a folder and tells where they ended up. */
+    public interface SaveExport {
+        Path to(Path folder) throws IOException;
+    }
+
+    /** What the window starts with; there is no export without saves. */
     public record Setup(List<Resolution> resolutions, Resolution selected, Resolution desktop,
                         ScreenStyle style, List<String> languages, String language, String subtitles,
                         int captionSize, Map<GameMod, Toggle> mods, Map<GameOption, Integer> options,
                         boolean originalSetup, String gameFolder, boolean backupSaves,
-                        List<String> saveCopies, Toggle textures, Toggle letters) {}
+                        List<String> saveCopies, Toggle textures, Toggle letters,
+                        Optional<SaveExport> export) {}
 
     /** What the player asked for when the window closed. */
     public enum Action { PLAY, CHANGE_FOLDER, RESTORE_GAME, RESTORE_SAVES }
@@ -243,7 +253,7 @@ public final class LauncherWindow {
                     states, options,
                     now.originalSetup(), initial.gameFolder(), now.backupSaves(), initial.saveCopies(),
                     new Toggle(initial.textures().available(), textures.isSelected()),
-                    new Toggle(initial.letters().available(), letters.isSelected())));
+                    new Toggle(initial.letters().available(), letters.isSelected()), initial.export()));
         });
     }
 
@@ -449,7 +459,7 @@ public final class LauncherWindow {
         return folder;
     }
 
-    /** Ways back: an earlier copy of the saves, or the game as it was before the launcher. */
+    /** Taking the saves elsewhere, and ways back: an earlier copy of them, or the game before the launcher. */
     private JComponent restore() {
         JButton saves = Theme.link(Strings.get("saves.restore"));
         saves.setEnabled(!initial.saveCopies().isEmpty());
@@ -457,17 +467,47 @@ public final class LauncherWindow {
         saves.addActionListener(e -> new AskDialog(dialog, Strings.get("saves.restore.title"),
                 Strings.get("saves.restore.text"), initial.saveCopies(), Strings.get("saves.restore.action"))
                 .ask().ifPresent(copy -> finish(Action.RESTORE_SAVES, copy)));
+        JButton export = Theme.link(Strings.get("saves.export"));
+        export.setEnabled(initial.export().isPresent());
+        export.setToolTipText(Strings.get(export.isEnabled() ? "saves.export.text" : "saves.export.none"));
+        export.addActionListener(e -> exportSaves());
         JButton game = Theme.link(Strings.get("original.restore"));
         game.addActionListener(e -> new AskDialog(dialog, Strings.get("original.title"),
                 Strings.get("original.text"), List.of(), Strings.get("original.action"))
                 .ask().ifPresent(ok -> finish(Action.RESTORE_GAME, -1)));
-        JPanel restore = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        JPanel copies = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        copies.setOpaque(false);
+        copies.add(export);
+        copies.add(Box.createHorizontalStrut(18));
+        copies.add(saves);
+        JPanel original = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        original.setOpaque(false);
+        original.add(game);
+        JPanel restore = new JPanel(new BorderLayout(0, 8));
         restore.setOpaque(false);
         restore.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
-        restore.add(saves);
-        restore.add(Box.createHorizontalStrut(18));
-        restore.add(game);
+        restore.add(copies, BorderLayout.NORTH);
+        restore.add(original, BorderLayout.SOUTH);
         return restore;
+    }
+
+    private void exportSaves() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+        chooser.setDialogTitle(Strings.get("saves.export.text"));
+        if (chooser.showDialog(dialog, Strings.get("saves.export.action")) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        try {
+            Path copy = initial.export().orElseThrow().to(chooser.getSelectedFile().toPath());
+            if (new AskDialog(dialog, Strings.get("saves.exported"), copy.toString(), List.of(),
+                    Strings.get("saves.export.open"), Strings.get("about.close")).ask().isPresent()) {
+                Desktop.getDesktop().open(copy.toFile());
+            }
+        } catch (IOException | UnsupportedOperationException problem) {
+            JOptionPane.showMessageDialog(dialog, Strings.get("saves.export.failed") + "\n" + problem.getMessage(),
+                    "CEK32 Launcher", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     private static JComponent row(String key, JComponent field) {

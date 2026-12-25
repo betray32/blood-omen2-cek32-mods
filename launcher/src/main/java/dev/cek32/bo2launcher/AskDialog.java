@@ -26,6 +26,10 @@ final class AskDialog {
     private int answer = -1;
 
     AskDialog(Window owner, String title, String text, List<String> choices, String action) {
+        this(owner, title, text, choices, action, Strings.get("ask.cancel"));
+    }
+
+    AskDialog(Window owner, String title, String text, List<String> choices, String action, String close) {
         dialog = new JDialog(owner, "CEK32 Launcher", JDialog.ModalityType.APPLICATION_MODAL);
         dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
         dialog.setResizable(false);
@@ -55,7 +59,7 @@ final class AskDialog {
             answer = Math.max(0, list.getSelectedIndex());
             dialog.dispose();
         });
-        JButton cancel = Theme.link(Strings.get("ask.cancel"));
+        JButton cancel = Theme.link(close);
         cancel.addActionListener(e -> dialog.dispose());
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         buttons.setOpaque(false);

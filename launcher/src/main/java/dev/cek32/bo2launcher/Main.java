@@ -120,7 +120,8 @@ public final class Main {
                 video.readOptions(), false, game.gameDir().toString(),
                 Boolean.parseBoolean(settings.getProperty("backupSaves", "true")),
                 copies.stream().map(copy -> copy.getFileName().toString().substring(0, 16).replace('.', ':')).toList(),
-                partState(textures, Textures.Part.TEXTURES), partState(textures, Textures.Part.LETTERS));
+                partState(textures, Textures.Part.TEXTURES), partState(textures, Textures.Part.LETTERS),
+                saves.hasSaves() ? Optional.of(saves::export) : Optional.empty());
         SwingUtilities.invokeAndWait(() -> answer.set(
                 new LauncherWindow(setup, CoverArt.load(launcherDir)).ask()));
         // The launcher's language is kept even if the player leaves without playing.

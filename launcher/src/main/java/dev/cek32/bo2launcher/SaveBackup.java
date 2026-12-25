@@ -15,6 +15,7 @@ final class SaveBackup {
 
     static final int KEPT = 20;
     private static final DateTimeFormatter NAME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm.ss.SSS");
+    private static final DateTimeFormatter EXPORT_NAME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm.ss");
     private static final String PARTIAL = "partial";
 
     private final Path saves;
@@ -45,6 +46,22 @@ final class SaveBackup {
                 delete(old);
             }
         }
+    }
+
+    boolean hasSaves() throws IOException {
+        return !files(saves).isEmpty();
+    }
+
+    /** Copies the current saves to a new dated folder inside the one given, and returns it. */
+    Path export(Path folder) throws IOException {
+        List<Path> files = files(saves);
+        Path target = folder.resolve("Blood Omen 2 saves " + LocalDateTime.now().format(EXPORT_NAME));
+        if (target.toAbsolutePath().startsWith(saves.toAbsolutePath())) {
+            // The game reads that folder.
+            throw new IOException(Strings.get("saves.export.inside"));
+        }
+        copy(saves, files, target);
+        return target;
     }
 
     /** Puts a copy back. What is there now is copied first, so this can be undone too. */

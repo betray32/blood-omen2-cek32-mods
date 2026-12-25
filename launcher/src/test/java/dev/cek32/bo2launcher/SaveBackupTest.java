@@ -65,6 +65,18 @@ class SaveBackupTest {
     }
 
     @Test
+    void exportsAnIndependentCopy() throws IOException {
+        assertFalse(backup.hasSaves());
+        save("Save 01/game.bo2", "one");
+        assertTrue(backup.hasSaves());
+        Path copy = backup.export(Files.createDirectories(temp.resolve("USB á")));
+        save("Save 01/game.bo2", "two");
+        assertEquals("one", Files.readString(copy.resolve("Save 01/game.bo2")));
+        assertEquals(List.of(), backup.list());
+        assertThrows(IOException.class, () -> backup.export(saves));
+    }
+
+    @Test
     void oldCopiesAreRemoved() throws IOException {
         for (int i = 0; i < SaveBackup.KEPT + 3; i++) {
             save("game.bo2", "save " + i);

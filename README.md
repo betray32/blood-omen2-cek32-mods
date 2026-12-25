@@ -32,7 +32,8 @@ The launcher has four tabs:
 - **Mods**: one switch per mod. The subtitles tile also picks their language, English or Spanish, and letter size, with a preview in the game's own letters.
 - **Display**: mode, resolution, frame limit, texture filter, VSync, anti-aliasing and motion blur.
 - **Game**: text language (English or the official Spanish), blocking style, volume, mouse inversion, the
-  game's own setup window and the game folder.
+  game's own setup window, the game folder, and your saves: automatic copies, restoring one, or exporting them
+  to any folder.
 - **Textures** (experimental, off by default): two separate switches, one for sharper textures and one for
   sharper letters in dialogues, subtitles and menus. Both are [made on your PC](#sharper-textures-and-letters).
 
