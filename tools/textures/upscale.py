@@ -1,4 +1,4 @@
-"""Makes sharper textures from your own copy of the game, for the launcher's Textures page.
+"""Makes sharper textures from your own copy of the game, for the launcher.
 
     python upscale.py extract "<game>/DATA" work [sl02 sl01]   writes work/in/*.png; every archive if none is named
     realesrgan-ncnn-vulkan -i work/in -o work/out -n realesrgan-x4plus -s 4

@@ -9,12 +9,13 @@ $zip = Join-Path $root 'BO2Extras.zip'
 $stage = Join-Path $env:TEMP ('bo2extras-' + [Guid]::NewGuid().ToString('N'))
 try {
     foreach ($pair in @('textures\local', 'textures'), @('subtitles\local', 'subtitles\local')) {
-        if (-not (Test-Path "$root\$($pair[0])")) { throw "$($pair[0]) is missing; see the README to make it." }
+        if (-not (Test-Path "$root\$($pair[0])")) { Write-Host "$($pair[0]) is not there; left out."; continue }
         robocopy "$root\$($pair[0])" "$stage\$($pair[1])" /E /NFL /NDL /NJH /NJS /NP | Out-Null
         if ($LASTEXITCODE -ge 8) { throw "Could not copy $($pair[0])" }
     }
+    if (-not (Test-Path $stage)) { throw 'There is nothing to pack yet; see docs\make-your-own.md.' }
     Remove-Item $zip -ErrorAction SilentlyContinue
-    & "$env:SystemRoot\System32\tar.exe" -a -cf $zip -C $stage textures subtitles
+    & "$env:SystemRoot\System32\tar.exe" -a -cf $zip -C $stage (Get-ChildItem $stage).Name
     if ($LASTEXITCODE -ne 0) { throw 'Could not pack the files' }
 } finally {
     Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
