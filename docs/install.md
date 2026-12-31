@@ -73,6 +73,7 @@ you can take them to the others.
    `tools\pack-extras.ps1`.
 2. On the first PC, with the [GitHub CLI](https://cli.github.com/) installed and signed in (`gh auth login`), run the
    command above with `-Upload` at the end. It creates the repository, and refuses to upload if it is not private.
+   The file goes to that repository's **Releases**, not to its list of code, which looks empty.
 3. On the other PC, install the GitHub CLI, sign in to the same account, and double-click `install.cmd`.
 
 Keep the file and the repository to yourself: their contents belong to the game's owners.
