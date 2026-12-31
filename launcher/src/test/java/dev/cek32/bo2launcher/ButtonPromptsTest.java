@@ -90,4 +90,18 @@ class ButtonPromptsTest {
         prompts.apply("es", XBOX);
         assertTrue(content().contains("pulsa \\q para saltar"));
     }
+
+    @Test
+    void aTableWithoutHintsIsLeftAlone() throws IOException {
+        byte[] archive = archive();
+        // The first row of each table no longer looks like one.
+        for (int at = 0; at < archive.length - 8; at++) {
+            if (archive[at] == 7 && archive[at + 1] == 0 && archive[at + 6] == -1 && archive[at + 7] == -1) {
+                archive[at] = 0;
+            }
+        }
+        Files.write(level, archive);
+        prompts.apply("es", XBOX);
+        assertArrayEquals(archive, Files.readAllBytes(level));
+    }
 }

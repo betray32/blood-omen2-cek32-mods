@@ -311,6 +311,29 @@ final class Theme {
         return chip;
     }
 
+    /** A button for what is not the main action of the window. */
+    static JButton button(String text) {
+        JButton button = new JButton(text) {
+            @Override
+            protected void paintComponent(Graphics graphics) {
+                Graphics2D g = smooth(graphics);
+                g.setColor(isEnabled() && getModel().isRollover() ? FIELD.brighter() : FIELD);
+                g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
+                g.setColor(isFocusOwner() ? TEXT : FIELD.brighter());
+                g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
+                g.dispose();
+                super.paintComponent(graphics);
+            }
+        };
+        button.setFont(BODY.deriveFont(Font.BOLD, 12f));
+        button.setForeground(TEXT);
+        button.setContentAreaFilled(false);
+        button.setFocusPainted(false);
+        button.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return button;
+    }
+
     /** One page of the window; the open one is underlined. */
     static JToggleButton tab(String text) {
         JToggleButton tab = new JToggleButton(text) {

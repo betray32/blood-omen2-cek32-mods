@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /** Dated copies of the folder where the game keeps its saves. */
@@ -16,6 +17,8 @@ final class SaveBackup {
     static final int KEPT = 20;
     private static final DateTimeFormatter NAME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm.ss.SSS");
     private static final DateTimeFormatter EXPORT_NAME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm.ss");
+    /** Anything else in the folder is not a copy: an unfinished one, or something of the player's. */
+    private static final Pattern COPY = Pattern.compile("\\d{4}-\\d\\d-\\d\\d \\d\\d\\.\\d\\d\\.\\d\\d\\.\\d{3}");
     private static final String PARTIAL = "partial";
 
     private final Path saves;
@@ -33,9 +36,14 @@ final class SaveBackup {
             return List.of();
         }
         try (Stream<Path> found = Files.list(copies)) {
-            return found.filter(copy -> Files.isDirectory(copy) && !copy.endsWith(PARTIAL))
+            return found.filter(copy -> Files.isDirectory(copy) && COPY.matcher(copy.getFileName().toString()).matches())
                     .sorted(Comparator.reverseOrder()).toList();
         }
+    }
+
+    /** When a copy was made, to the second: two alike could not be told apart in a list. */
+    static String label(Path copy) {
+        return copy.getFileName().toString().substring(0, 19).replace('.', ':');
     }
 
     /** Copies the saves, unless there are none or the newest copy already has them. */

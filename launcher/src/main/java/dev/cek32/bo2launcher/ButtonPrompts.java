@@ -28,10 +28,10 @@ import java.util.stream.Stream;
 final class ButtonPrompts {
 
     enum Style {
-        /** The game's own hints, untouched. */
-        ORIGINAL,
         /** The buttons of the controller in use, or words without one. */
-        AUTOMATIC, XBOX, PLAYSTATION, WORDS;
+        AUTOMATIC, XBOX, PLAYSTATION, WORDS,
+        /** The game's own hints, untouched. */
+        ORIGINAL;
 
         @Override
         public String toString() {

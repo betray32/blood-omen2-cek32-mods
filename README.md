@@ -29,13 +29,17 @@
 
 The launcher has four tabs:
 
-- **Mods**: one switch per mod. The subtitles tile also picks their language, English or Spanish, and letter size, with a preview in the game's own letters.
-- **Display**: mode, resolution, frame limit, texture filter, VSync, anti-aliasing and motion blur.
-- **Game**: text language (English or the official Spanish), [button hints](#button-hints), blocking style, volume, mouse inversion, the
-  game's own setup window, the game folder, and your saves: automatic copies, restoring one, or exporting them
-  to any folder.
-- **Textures** (experimental, off by default): two separate switches, one for sharper textures and one for
-  sharper letters in dialogues, subtitles and menus. Both are [made on your PC](#sharper-textures-and-letters).
+- **Mods**: one switch per mod, including two experimental ones, sharper textures and sharper letters, both
+  [made on your PC](#sharper-textures-and-letters).
+- **Text & buttons**: everything you read while playing. Text language (English or the official Spanish),
+  [button hints](#button-hints) for Xbox or PlayStation, and the subtitles with their language, letter size and preview.
+- **Display & sound**: mode, resolution, frame limit, texture filter, VSync, anti-aliasing, motion blur and volume.
+- **Game**: blocking style and mouse inversion; your saves (automatic copies, restoring one, or exporting them to
+  any folder); the game folder; the game's own setup window, and the way back to the original game.
+
+<p align="center">
+  <img src="docs/launcher-text.png" alt="The Text and buttons tab: button hints for Xbox or PlayStation, and subtitles" width="820">
+</p>
 
 **About**, at the top, lists authors, licenses and links.
 
@@ -87,14 +91,14 @@ and `make_cnv.py` needs your translation in `work\es.txt` (one `key|text` per li
 ## Button hints
 
 While you play, the game shows hints such as "press jump to jump". They were never translated, and on PC most of
-them name the action instead of the button. **Game → Button hints** changes that:
+them name the action instead of the button. **Text & buttons → Button hints** changes that:
 
 | Choice | Hints show |
 |---|---|
-| Original (default) | The original hints, untouched |
-| Automatic | Your controller's own buttons, checked each time you play; words if the game uses the keyboard |
+| Automatic (default) | Your controller's own buttons, checked each time you play; words if the game uses the keyboard |
 | Xbox / PlayStation | The buttons of that controller |
 | Text only | The names of the actions |
+| Original | The original hints, untouched |
 
 They follow the text language, so Spanish also translates them, and the buttons are the ones you set in the game's
 controls page. Every replaced byte is kept and put back with **Original**. New: still to be checked in game.

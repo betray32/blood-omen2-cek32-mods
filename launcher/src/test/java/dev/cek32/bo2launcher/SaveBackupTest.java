@@ -85,4 +85,19 @@ class SaveBackupTest {
         assertEquals(SaveBackup.KEPT, backup.list().size());
         assertEquals("save " + (SaveBackup.KEPT + 2), Files.readString(backup.list().get(0).resolve("game.bo2")));
     }
+
+    @Test
+    void listsOnlyItsOwnCopies() throws IOException {
+        save("slot1", "one");
+        backup.backup();
+        Files.createDirectories(temp.resolve("copies").resolve("mine"));
+        assertEquals(1, backup.list().size());
+    }
+
+    @Test
+    void copiesOfTheSameMinuteLookDifferent() {
+        assertEquals("2026-12-31 15:05:10", SaveBackup.label(Path.of("2026-12-31 15.05.10.000")));
+        assertNotEquals(SaveBackup.label(Path.of("2026-12-31 15.05.10.000")),
+                SaveBackup.label(Path.of("2026-12-31 15.05.40.000")));
+    }
 }

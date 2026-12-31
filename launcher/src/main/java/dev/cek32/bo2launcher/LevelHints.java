@@ -220,7 +220,9 @@ final class LevelHints {
             for (int row = rows + 20; rows >= 0 && data.getShort(row) == 7 && data.getShort(row + 6) == -1; row += 8) {
                 found.add(new int[] {data.getShort(row + 2), data.getShort(row + 4)});
             }
-            tables.add(new Table(Short.toUnsignedInt(data.getShort(at + 18)), numbers, found));
+            if (!found.isEmpty()) {
+                tables.add(new Table(Short.toUnsignedInt(data.getShort(at + 18)), numbers, found));
+            }
         }
         return tables;
     }

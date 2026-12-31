@@ -119,7 +119,7 @@ public final class Main {
                         GameMod.SUBTITLES, showSubtitles, GameMod.SKIP_INTROS, skipIntros),
                 video.readOptions(), false, game.gameDir().toString(),
                 Boolean.parseBoolean(settings.getProperty("backupSaves", "true")),
-                copies.stream().map(copy -> copy.getFileName().toString().substring(0, 16).replace('.', ':')).toList(),
+                copies.stream().map(SaveBackup::label).toList(),
                 partState(textures, Textures.Part.TEXTURES), partState(textures, Textures.Part.LETTERS),
                 new ButtonPrompts(game.gameDir()).isSupported()
                         ? Optional.of(promptStyle(settings)) : Optional.empty(),
@@ -146,6 +146,7 @@ public final class Main {
                 OriginalGame.restore(launcherDir, game.gameDir());
                 video.restore(videoBackup);
                 settings.setProperty("language", TextLanguage.ENGLISH);
+                settings.setProperty("prompts", ButtonPrompts.Style.ORIGINAL.name());
                 save(settings, settingsFile);
                 return Next.REOPEN;
             }
@@ -167,7 +168,7 @@ public final class Main {
         }
         try {
             ButtonPrompts.set(game.gameDir(), runner, choice.prompts(), choice.language());
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             // The game is as it was; without its hints it can still be played.
             JOptionPane.showMessageDialog(null, Strings.get("prompts.failed") + "\n" + e.getMessage(),
                     "CEK32 Launcher", JOptionPane.WARNING_MESSAGE);
@@ -255,7 +256,7 @@ public final class Main {
 
     private static ButtonPrompts.Style promptStyle(Properties settings) {
         try {
-            return ButtonPrompts.Style.valueOf(settings.getProperty("prompts", ""));
+            return ButtonPrompts.Style.valueOf(settings.getProperty("prompts", "AUTOMATIC"));
         } catch (IllegalArgumentException unknown) {
             return ButtonPrompts.Style.ORIGINAL;
         }

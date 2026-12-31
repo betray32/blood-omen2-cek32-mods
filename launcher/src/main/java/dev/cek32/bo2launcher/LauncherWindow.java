@@ -90,7 +90,7 @@ public final class LauncherWindow {
     private JComboBox<String> framerate;
     private JComboBox<String> filtering;
     private JComboBox<String> blocking;
-    private JComboBox<ButtonPrompts.Style> prompts;
+    private final Map<ButtonPrompts.Style, JToggleButton> prompts = new EnumMap<>(ButtonPrompts.Style.class);
     private JCheckBox revamped;
     private JCheckBox vsync;
     private JCheckBox antialias;
@@ -124,9 +124,6 @@ public final class LauncherWindow {
         filtering = combo(Strings.get("filter.0"), Strings.get("filter.1"), Strings.get("filter.2"),
                 Strings.get("filter.3"));
         blocking = combo(Strings.get("blocking.0"), Strings.get("blocking.1"));
-        prompts = Theme.style(new JComboBox<>(ButtonPrompts.Style.values()));
-        prompts.setEnabled(initial.prompts().isPresent());
-        prompts.setSelectedItem(initial.prompts().orElse(ButtonPrompts.Style.ORIGINAL));
         vsync = toggle(Strings.get("display.vsync"));
         antialias = toggle(Strings.get("display.antialias"));
         motionBlur = toggle(Strings.get("display.motionblur"));
@@ -137,14 +134,14 @@ public final class LauncherWindow {
         backupSaves.setToolTipText(Strings.get("saves.details"));
         backupSaves.setSelected(initial.backupSaves());
 
-        // Built first: it lives inside the subtitles mod's tile.
+        // Built first: they live inside the subtitles tile.
         subtitles = languageCombo("subtitles", List.of(TextLanguage.ENGLISH, TextLanguage.SPANISH),
                 initial.subtitles());
         captionSize = Theme.style(new JComboBox<>(
                 CaptionSize.SIZES.stream().map(size -> size + " %").toArray(String[]::new)));
         int size = CaptionSize.SIZES.indexOf(initial.captionSize());
         captionSize.setSelectedIndex(size >= 0 ? size : CaptionSize.SIZES.indexOf(CaptionSize.DEFAULT));
-        JComponent modList = modList();
+        modSwitches();
         revamped = mods.get(GameMod.REVAMPED);
         styles = Theme.style(new JComboBox<>(ScreenStyle.values()));
         resolutions = Theme.style(new JComboBox<>(initial.resolutions().toArray(Resolution[]::new)));
@@ -194,29 +191,19 @@ public final class LauncherWindow {
         languages.addActionListener(e -> Spinner.during(dialog, () -> {}));
         subtitles.addActionListener(e -> Spinner.during(dialog, () -> {}));
 
-        JComponent modsPage = card(modList, preview);
+        JComponent modsPage = card(modList());
+        JComponent textPage = card(row("game.text", languages), hints(),
+                tile(captions, summary(GameMod.SUBTITLES), GameMod.SUBTITLES.tooltip(), captionChoices()), preview);
         JComponent displayPage = card(columns(
-                column(row("display.mode", styles), row("display.resolution", resolutions),
+                column(section("section.image"), row("display.mode", styles), row("display.resolution", resolutions),
                         row("display.framerate", framerate), row("display.filter", filtering)),
-                column(vsync, antialias, motionBlur)));
-        HintExample hints = new HintExample();
-        Runnable showHints = () -> hints.show((ButtonPrompts.Style) prompts.getSelectedItem(),
-                ((Language) languages.getSelectedItem()).code());
-        prompts.addActionListener(e -> showHints.run());
-        languages.addActionListener(e -> showHints.run());
-        showHints.run();
+                column(section("section.effects"), vsync, antialias, motionBlur,
+                        section("section.sound"), row("game.music", music), row("game.effects", effects))));
         JComponent gamePage = card(columns(
-                column(row("game.text", languages), row("game.prompts", prompts),
-                        row("game.blocking", blocking),
-                        row("game.music", music), row("game.effects", effects)),
-                column(invertMouse, backupSaves, originalSetup, folder(), restore())), hints);
-
-        // On its own page: it is still being tried out, unlike the mods.
-        JLabel about = Theme.text(new JLabel("<html><body style='width:470px'>"
-                + Strings.get(initial.textures().available() ? "textures.note" : "textures.none") + "</body></html>"),
-                Theme.MUTED);
-        JComponent texturesPage = card(tile(textures, Strings.get("textures.text"), null, null, null),
-                tile(letters, Strings.get("letters.text"), null, null, null), about);
+                column(section("section.controls"), row("game.blocking", blocking), invertMouse,
+                        section("section.saves"), backupSaves, saveButtons()),
+                column(section("game.folder"), folder(),
+                        section("section.original"), originalSetup, restoreButton())));
 
         JPanel root = new JPanel(new BorderLayout());
         root.setBackground(Theme.BACKGROUND);
@@ -224,7 +211,7 @@ public final class LauncherWindow {
         options.setOpaque(false);
         options.setBorder(BorderFactory.createEmptyBorder(20, 14, 20, 24));
         options.add(header(), BorderLayout.NORTH);
-        options.add(tabs(modsPage, displayPage, gamePage, texturesPage), BorderLayout.CENTER);
+        options.add(tabs(modsPage, textPage, displayPage, gamePage), BorderLayout.CENTER);
         options.add(footer(), BorderLayout.SOUTH);
         root.add(new ArtPanel(cover, 360), BorderLayout.WEST);
         root.add(options, BorderLayout.CENTER);
@@ -288,7 +275,7 @@ public final class LauncherWindow {
                 ((Language) subtitles.getSelectedItem()).code(),
                 CaptionSize.SIZES.get(captionSize.getSelectedIndex()), originalSetup.isSelected(),
                 (ScreenStyle) styles.getSelectedItem(), selectedMods(), options,
-                backupSaves.isSelected(), sharper(), (ButtonPrompts.Style) prompts.getSelectedItem(), action, saveCopy);
+                backupSaves.isSelected(), sharper(), prompt(), action, saveCopy);
     }
 
     private Set<Textures.Part> sharper() {
@@ -312,12 +299,8 @@ public final class LauncherWindow {
         return selected;
     }
 
-    /** One switch per mod. The list scrolls, so the pack can grow without growing the window. */
-    private JComponent modList() {
+    private void modSwitches() {
         mods.clear();
-        JPanel list = new JPanel();
-        list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
-        list.setOpaque(false);
         for (GameMod mod : GameMod.values()) {
             Toggle state = initial.mods().getOrDefault(mod, new Toggle(false, false));
             JCheckBox box = toggle(mod.title());
@@ -325,18 +308,87 @@ public final class LauncherWindow {
             box.setEnabled(state.available());
             box.setSelected(state.selected());
             mods.put(mod, box);
-            list.add(tile(box, box.isEnabled() ? mod.summary() : Strings.get("mods.unavailable"), mod.tooltip(), mod == GameMod.SUBTITLES ? subtitles : null,
-                    mod == GameMod.SUBTITLES ? captionSize : null));
         }
-        return Theme.scroll(list, new Dimension(660, 310));
     }
 
-    /** A switch with its description, and optionally the captions' language and size. */
-    private static JComponent tile(JCheckBox box, String summary, String tooltip, JComboBox<?> choice,
-                                   JComboBox<?> size) {
+    private String summary(GameMod mod) {
+        return mods.get(mod).isEnabled() ? mod.summary() : Strings.get("mods.unavailable");
+    }
+
+    /** One switch per mod. The list scrolls, so the pack can grow without growing the window. */
+    private JComponent modList() {
+        JPanel list = new JPanel();
+        list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
+        list.setOpaque(false);
+        mods.forEach((mod, box) -> {
+            // The subtitles are with the other texts.
+            if (mod != GameMod.SUBTITLES) {
+                list.add(tile(box, summary(mod), mod.tooltip(), null));
+            }
+        });
+        list.add(tile(textures, Strings.get(initial.textures().available() ? "textures.text" : "textures.none"),
+                null, null));
+        list.add(tile(letters, Strings.get(initial.letters().available() ? "letters.text" : "textures.none"),
+                null, null));
+        return Theme.scroll(list, new Dimension(660, 400));
+    }
+
+    private JComponent captionChoices() {
+        JPanel pick = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        pick.setOpaque(false);
+        pick.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
+        labelled(pick, "game.subtitles", subtitles, 130);
+        pick.add(Box.createHorizontalStrut(18));
+        labelled(pick, "game.captionsize", captionSize, 80);
+        return pick;
+    }
+
+    /** Every kind of button hints in sight, with an example of the chosen one. */
+    private JComponent hints() {
+        JLabel title = Theme.text(new JLabel(Strings.get("game.prompts")), Theme.TEXT);
+        title.setFont(Theme.BODY.deriveFont(Font.BOLD, 14f));
+        HintExample example = new HintExample();
+        Runnable show = () -> example.show(prompt(), ((Language) languages.getSelectedItem()).code());
+        JPanel choices = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        choices.setOpaque(false);
+        ButtonGroup group = new ButtonGroup();
+        prompts.clear();
+        for (ButtonPrompts.Style style : ButtonPrompts.Style.values()) {
+            JToggleButton chip = Theme.chip(style.toString());
+            chip.setEnabled(initial.prompts().isPresent());
+            chip.setSelected(style == initial.prompts().orElse(ButtonPrompts.Style.ORIGINAL));
+            chip.addActionListener(e -> show.run());
+            prompts.put(style, chip);
+            group.add(chip);
+            choices.add(chip);
+            choices.add(Box.createHorizontalStrut(6));
+        }
+        languages.addActionListener(e -> show.run());
+        show.run();
+        JPanel tile = new JPanel(new BorderLayout(0, 8)) {
+            @Override
+            protected void paintComponent(Graphics graphics) {
+                Theme.paintTile(graphics, getWidth(), getHeight(), prompt() != ButtonPrompts.Style.ORIGINAL);
+            }
+        };
+        prompts.values().forEach(chip -> chip.addItemListener(e -> tile.repaint()));
+        tile.setOpaque(false);
+        tile.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));
+        tile.add(title, BorderLayout.NORTH);
+        tile.add(choices, BorderLayout.CENTER);
+        tile.add(example, BorderLayout.SOUTH);
+        return tile;
+    }
+
+    private ButtonPrompts.Style prompt() {
+        return prompts.entrySet().stream().filter(entry -> entry.getValue().isSelected())
+                .map(Map.Entry::getKey).findFirst().orElse(ButtonPrompts.Style.ORIGINAL);
+    }
+
+    /** A switch with its description, and optionally more choices under it. */
+    private static JComponent tile(JCheckBox box, String summary, String tooltip, JComponent choices) {
         JLabel text = Theme.text(new JLabel("<html><body style='width:440px'>" + summary + "</body></html>"),
                 Theme.TEXT);
-        text.setFont(Theme.BODY.deriveFont(12f));
         text.setVerticalAlignment(JLabel.TOP);
         box.getAccessibleContext().setAccessibleDescription(summary);
 
@@ -345,14 +397,8 @@ public final class LauncherWindow {
         // Lines up with the mod name, after the switch.
         labels.setBorder(BorderFactory.createEmptyBorder(0, 52, 0, 0));
         labels.add(text, BorderLayout.CENTER);
-        if (choice != null) {
-            JPanel pick = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-            pick.setOpaque(false);
-            pick.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
-            labelled(pick, "game.subtitles", choice, 130);
-            pick.add(Box.createHorizontalStrut(18));
-            labelled(pick, "game.captionsize", size, 80);
-            labels.add(pick, BorderLayout.SOUTH);
+        if (choices != null) {
+            labels.add(choices, BorderLayout.SOUTH);
         }
         JPanel tile = new JPanel(new BorderLayout()) {
             @Override
@@ -452,56 +498,59 @@ public final class LauncherWindow {
 
     /** Where the game is, with the way to choose another one. */
     private JComponent folder() {
-        JLabel title = Theme.text(new JLabel(Strings.get("game.folder")), Theme.MUTED);
-        JButton change = Theme.link(Strings.get("game.change"));
+        JButton change = Theme.button(Strings.get("game.change"));
         change.addActionListener(e -> finish(Action.CHANGE_FOLDER, -1));
         JLabel path = Theme.text(new JLabel(initial.gameFolder()), Theme.TEXT);
-        path.setFont(Theme.BODY.deriveFont(11f));
         path.setToolTipText(initial.gameFolder());
         // A long path is cut off instead of widening the card.
         path.setPreferredSize(new Dimension(10, 18));
-        JPanel top = new JPanel(new BorderLayout());
-        top.setOpaque(false);
-        top.add(title, BorderLayout.WEST);
-        top.add(change, BorderLayout.EAST);
-        JPanel folder = new JPanel(new BorderLayout(0, 2));
+        JPanel folder = new JPanel(new BorderLayout(0, 8));
         folder.setOpaque(false);
-        folder.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
-        folder.add(top, BorderLayout.NORTH);
-        folder.add(path, BorderLayout.SOUTH);
+        folder.add(path, BorderLayout.NORTH);
+        folder.add(buttons(change), BorderLayout.SOUTH);
         return folder;
     }
 
-    /** Taking the saves elsewhere, and ways back: an earlier copy of them, or the game before the launcher. */
-    private JComponent restore() {
-        JButton saves = Theme.link(Strings.get("saves.restore"));
+    /** Taking the saves elsewhere, or going back to an earlier copy of them. */
+    private JComponent saveButtons() {
+        JButton saves = Theme.button(Strings.get("saves.restore"));
         saves.setEnabled(!initial.saveCopies().isEmpty());
         saves.setToolTipText(Strings.get(saves.isEnabled() ? "saves.restore.text" : "saves.none"));
         saves.addActionListener(e -> new AskDialog(dialog, Strings.get("saves.restore.title"),
                 Strings.get("saves.restore.text"), initial.saveCopies(), Strings.get("saves.restore.action"))
                 .ask().ifPresent(copy -> finish(Action.RESTORE_SAVES, copy)));
-        JButton export = Theme.link(Strings.get("saves.export"));
+        JButton export = Theme.button(Strings.get("saves.export"));
         export.setEnabled(initial.export().isPresent());
         export.setToolTipText(Strings.get(export.isEnabled() ? "saves.export.text" : "saves.export.none"));
         export.addActionListener(e -> exportSaves());
-        JButton game = Theme.link(Strings.get("original.restore"));
+        return buttons(export, saves);
+    }
+
+    /** The way back to the game before the launcher. */
+    private JComponent restoreButton() {
+        JButton game = Theme.button(Strings.get("original.restore"));
         game.addActionListener(e -> new AskDialog(dialog, Strings.get("original.title"),
                 Strings.get("original.text"), List.of(), Strings.get("original.action"))
                 .ask().ifPresent(ok -> finish(Action.RESTORE_GAME, -1)));
-        JPanel copies = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        copies.setOpaque(false);
-        copies.add(export);
-        copies.add(Box.createHorizontalStrut(18));
-        copies.add(saves);
-        JPanel original = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        original.setOpaque(false);
-        original.add(game);
-        JPanel restore = new JPanel(new BorderLayout(0, 8));
-        restore.setOpaque(false);
-        restore.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
-        restore.add(copies, BorderLayout.NORTH);
-        restore.add(original, BorderLayout.SOUTH);
-        return restore;
+        return buttons(game);
+    }
+
+    private static JComponent buttons(JButton... buttons) {
+        JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        row.setOpaque(false);
+        for (JButton button : buttons) {
+            row.add(button);
+            row.add(Box.createHorizontalStrut(8));
+        }
+        return row;
+    }
+
+    /** The heading over a group of options. */
+    private static JComponent section(String key) {
+        JLabel heading = Theme.text(new JLabel(Strings.get(key)), Theme.LINK);
+        heading.setFont(Theme.BODY.deriveFont(Font.BOLD, 14f));
+        heading.setBorder(BorderFactory.createEmptyBorder(6, 0, 2, 0));
+        return heading;
     }
 
     private void exportSaves() {
@@ -526,9 +575,9 @@ public final class LauncherWindow {
     private static JComponent row(String key, JComponent field) {
         JPanel row = new JPanel(new BorderLayout(12, 0));
         row.setOpaque(false);
-        JLabel label = Theme.text(new JLabel(Strings.get(key)), Theme.MUTED);
+        JLabel label = Theme.text(new JLabel(Strings.get(key)), Theme.TEXT);
         label.setLabelFor(field);
-        label.setPreferredSize(new Dimension(105, 30));
+        label.setPreferredSize(new Dimension(135, 30));
         field.setPreferredSize(new Dimension(170, 30));
         row.add(label, BorderLayout.WEST);
         row.add(field, BorderLayout.CENTER);
@@ -565,7 +614,7 @@ public final class LauncherWindow {
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         bar.setOpaque(false);
         ButtonGroup group = new ButtonGroup();
-        String[] names = {"card.mods", "card.display", "card.game", "card.textures"};
+        String[] names = {"card.mods", "card.text", "card.display", "card.game"};
         for (int i = 0; i < pages.length; i++) {
             int index = i;
             holder.add(pages[i], names[i]);
