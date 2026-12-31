@@ -48,20 +48,31 @@ subtitle language, which you can then change on its own.
 
 ## Install
 
-You need Windows 10 or 11 and Blood Omen 2 from Steam, run at least once. Building needs JDK 17+ and Maven.
+You need Windows 10 or 11 and Blood Omen 2 from Steam, run at least once. Nothing else: no Java, no compiling.
 
-1. Build the launcher:
+1. Download this repository (**Code → Download ZIP**, unpacked, or `git clone`).
+2. Double-click **`install.cmd`**. It downloads the launcher, installs it in `C:\Games\BO2Launcher`, leaves a
+   shortcut on your desktop and offers to set up Steam. If you prefer to do that part yourself, it shows how.
+3. The launcher opens, looks for the game and asks you to confirm its folder. Choose your options and press **PLAY**.
 
-       powershell -ExecutionPolicy Bypass -File launcher\build.ps1
+Run `install.cmd` again to update. **Change…**, in the Game tab, picks another game folder later.
 
-2. Copy `launcher\dist\BO2Launcher` somewhere permanent, for example `C:\Games\BO2Launcher`.
-3. In Steam, open Blood Omen 2 → **Properties → General → Launch options** and enter:
+Everything works this way except the sharper textures and the captions beyond the first 13 lines. Those come from
+the game, so they are not published: you [make them](#more-subtitles) [once](#sharper-textures-and-letters).
 
-       "C:\Games\BO2Launcher\BO2Launcher.exe" %command%
+### On your other PCs
 
-4. Press **Play** in Steam. The first time, the launcher looks for the game and recommends a folder to
-   confirm; **Change…** picks another one later. Choose your options and press **PLAY**.
-   Escape or the close button cancels.
+`tools\pack-extras.ps1` packs the textures and captions you made into `BO2Extras.zip`. Put that file beside
+`install.cmd` on the other PC and they are installed too. Keep it to yourself: its contents belong to the game's owners.
+
+With `-Upload` it goes to a private GitHub repository instead (set yours in `$extrasRepo`, in both scripts), and
+`install.cmd` downloads it wherever the [GitHub CLI](https://cli.github.com/) is signed in to your account.
+
+### Build it yourself
+
+With JDK 17+ and Maven, `launcher\build.ps1` leaves the launcher in `launcher\dist\BO2Launcher`. To open it from
+Steam, set the game's **Properties → General → Launch options** to `"<folder>\BO2Launcher.exe" %command%`.
+Pushing a tag such as `v0.1.0` publishes the package that `install.cmd` downloads.
 
 Subtitles show from the start of a new game. For your own launcher art, put `cover.jpg` or `cover.png` next to
 `BO2Launcher.exe`.
